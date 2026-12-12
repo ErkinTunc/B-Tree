@@ -1,5 +1,5 @@
 
-package arbreb;
+package btree;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,11 +24,11 @@ final class BTreeSearch {
      * @param key  the key to search for
      * @return the associated value, or null if absent
      */
-    static String exact(Noeud node, String key) {
-        if (node.estFeuille) {
-            for (int i = 0; i < node.taille; i++) {
-                if (node.cles[i].equals(key)) {
-                    return node.valeurs[i];
+    static String exact(Node node, String key) {
+        if (node.isLeaf) {
+            for (int i = 0; i < node.keyCount; i++) {
+                if (node.keys[i].equals(key)) {
+                    return node.values[i];
                 }
             }
 
@@ -36,7 +36,7 @@ final class BTreeSearch {
         }
 
         int childIndex = node.findChildIndex(key);
-        return exact(node.enfants[childIndex], key);
+        return exact(node.children[childIndex], key);
     }
 
     // ----------------- Range Search -----------------
@@ -49,7 +49,7 @@ final class BTreeSearch {
      * @param max  the upper boundary
      * @return matching values ordered by key
      */
-    static List<String> range(Noeud root, String min, String max) {
+    static List<String> range(Node root, String min, String max) {
         List<String> result = new ArrayList<>();
         collectRangeMatches(root, min, max, result);
         return result;
@@ -63,23 +63,23 @@ final class BTreeSearch {
      * @param max    the upper boundary
      * @param result the accumulated matching values
      */
-    private static void collectRangeMatches(Noeud node, String min, String max, List<String> result) {
+    private static void collectRangeMatches(Node node, String min, String max, List<String> result) {
         if (isOutsideRange(node, min, max)) {
             return;
         }
 
-        if (node.estFeuille) {
-            for (int i = 0; i < node.taille; i++) {
-                if (isWithinRange(node.cles[i], min, max)) {
-                    result.add(node.valeurs[i]);
+        if (node.isLeaf) {
+            for (int i = 0; i < node.keyCount; i++) {
+                if (isWithinRange(node.keys[i], min, max)) {
+                    result.add(node.values[i]);
                 }
             }
 
             return;
         }
 
-        for (int i = 0; i <= node.taille; i++) {
-            collectRangeMatches(node.enfants[i], min, max, result);
+        for (int i = 0; i <= node.keyCount; i++) {
+            collectRangeMatches(node.children[i], min, max, result);
         }
     }
 
@@ -92,7 +92,7 @@ final class BTreeSearch {
      * @param max  the upper boundary
      * @return true if the subtree cannot contain matching keys
      */
-    private static boolean isOutsideRange(Noeud node, String min, String max) {
+    private static boolean isOutsideRange(Node node, String min, String max) {
         if (node.minKey == null || node.maxKey == null) {
             return false;
         }
@@ -121,7 +121,7 @@ final class BTreeSearch {
      * @param prefix the prefix to search for
      * @return matching entries formatted as "key -> value"
      */
-    static List<String> prefix(Noeud root, String prefix) {
+    static List<String> prefix(Node root, String prefix) {
         List<String> result = new ArrayList<>();
         String normalizedPrefix = KeyNormalizer.normalize(prefix);
 
@@ -138,26 +138,26 @@ final class BTreeSearch {
      * @param normalizedPrefix the normalized search prefix
      * @param result           the accumulated matching entries
      */
-    private static void collectPrefixMatches(Noeud node, String normalizedPrefix, List<String> result) {
+    private static void collectPrefixMatches(Node node, String normalizedPrefix, List<String> result) {
         if (node == null) {
             return;
         }
 
-        if (node.estFeuille) {
-            for (int i = 0; i < node.taille; i++) {
-                String key = node.cles[i];
+        if (node.isLeaf) {
+            for (int i = 0; i < node.keyCount; i++) {
+                String key = node.keys[i];
                 String normalizedKey = KeyNormalizer.normalize(key);
 
                 if (normalizedKey.startsWith(normalizedPrefix)) {
-                    result.add(key + " -> " + node.valeurs[i]);
+                    result.add(key + " -> " + node.values[i]);
                 }
             }
 
             return;
         }
 
-        for (int i = 0; i <= node.taille; i++) {
-            collectPrefixMatches(node.enfants[i], normalizedPrefix, result);
+        for (int i = 0; i <= node.keyCount; i++) {
+            collectPrefixMatches(node.children[i], normalizedPrefix, result);
         }
     }
 }

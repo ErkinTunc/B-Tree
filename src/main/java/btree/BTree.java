@@ -1,5 +1,5 @@
 
-package arbreb;
+package btree;
 
 import java.util.List;
 
@@ -11,19 +11,19 @@ import java.util.List;
  *
  * @author Erkin Tunc BOYA
  */
-public class ArbreB {
+public class BTree {
 
     // ----------------- Fields -----------------
 
     /** Number of keys that triggers a node split. */
     public static int M = 3;
 
-    private Noeud racine;
+    private Node root;
 
     // ----------------- Constructor -----------------
 
-    public ArbreB() {
-        this.racine = new Noeud(true);
+    public BTree() {
+        this.root = new Node(true);
     }
 
     // ----------------- Insertion -----------------
@@ -35,12 +35,12 @@ public class ArbreB {
      * @param value the associated value
      * @throws NullPointerException if the key or value is null
      */
-    public void ajouter(String key, String value) {
+    public void insert(String key, String value) {
         if (key == null || value == null) {
             throw new NullPointerException("Erreur: clé ou valeur ne doivent pas être null.");
         }
 
-        SplitResult split = insertRecursively(racine, key, value);
+        SplitResult split = insertRecursively(root, key, value);
 
         if (split != null) {
             createNewRoot(split);
@@ -55,18 +55,18 @@ public class ArbreB {
      * @param value the associated value
      * @return the split result, or null if no split occurs
      */
-    private SplitResult insertRecursively(Noeud node, String key, String value) {
-        if (node.estFeuille) {
+    private SplitResult insertRecursively(Node node, String key, String value) {
+        if (node.isLeaf) {
             int position = node.findInsertionIndex(key);
 
             if (keyExistsAt(node, key, position)) {
-                node.valeurs[position] = value;
+                node.values[position] = value;
                 return null;
             }
 
             node.insertAt(position, key, value, null);
 
-            if (node.taille >= M) {
+            if (node.keyCount >= M) {
                 return splitLeaf(node);
             }
 
@@ -75,12 +75,12 @@ public class ArbreB {
         }
 
         int childIndex = node.findChildIndex(key);
-        SplitResult split = insertRecursively(node.enfants[childIndex], key, value);
+        SplitResult split = insertRecursively(node.children[childIndex], key, value);
 
         if (split != null) {
             node.insertAt(childIndex, split.separatorKey, null, split.rightNode);
 
-            if (node.taille >= M) {
+            if (node.keyCount >= M) {
                 return splitInternalNode(node);
             }
         }
@@ -97,8 +97,8 @@ public class ArbreB {
      * @param position the candidate insertion position
      * @return true if the key exists at the given position
      */
-    private boolean keyExistsAt(Noeud node, String key, int position) {
-        return position < node.taille && node.cles[position].equals(key);
+    private boolean keyExistsAt(Node node, String key, int position) {
+        return position < node.keyCount && node.keys[position].equals(key);
     }
 
     // ----------------- Split Operations -----------------
@@ -109,24 +109,24 @@ public class ArbreB {
      * @param node the leaf to split
      * @return the separator and the new right leaf
      */
-    private SplitResult splitLeaf(Noeud node) {
-        int keyCount = node.taille;
+    private SplitResult splitLeaf(Node node) {
+        int keyCount = node.keyCount;
         int middle = keyCount / 2;
 
-        Noeud right = new Noeud(true);
+        Node right = new Node(true);
 
         for (int i = middle; i < keyCount; i++) {
-            right.cles[i - middle] = node.cles[i];
-            right.valeurs[i - middle] = node.valeurs[i];
+            right.keys[i - middle] = node.keys[i];
+            right.values[i - middle] = node.values[i];
         }
 
-        right.taille = keyCount - middle;
-        node.taille = middle;
+        right.keyCount = keyCount - middle;
+        node.keyCount = middle;
 
         node.updateRange();
         right.updateRange();
 
-        return new SplitResult(right.cles[0], right);
+        return new SplitResult(right.keys[0], right);
     }
 
     /**
@@ -136,27 +136,27 @@ public class ArbreB {
      * @param node the internal node to split
      * @return the median key and the new right node
      */
-    private SplitResult splitInternalNode(Noeud node) {
-        int keyCount = node.taille;
+    private SplitResult splitInternalNode(Node node) {
+        int keyCount = node.keyCount;
         int middle = keyCount / 2;
         int rightStart = middle + 1;
         int rightKeyCount = keyCount - rightStart;
 
-        String medianKey = node.cles[middle];
-        Noeud right = new Noeud(false);
+        String medianKey = node.keys[middle];
+        Node right = new Node(false);
 
         for (int i = rightStart; i < keyCount; i++) {
             int targetIndex = i - rightStart;
 
-            right.cles[targetIndex] = node.cles[i];
-            right.enfants[targetIndex] = node.enfants[i];
+            right.keys[targetIndex] = node.keys[i];
+            right.children[targetIndex] = node.children[i];
         }
 
         // An internal node has one more child than key.
-        right.enfants[rightKeyCount] = node.enfants[keyCount];
+        right.children[rightKeyCount] = node.children[keyCount];
 
-        right.taille = rightKeyCount;
-        node.taille = middle;
+        right.keyCount = rightKeyCount;
+        node.keyCount = middle;
 
         node.updateRange();
         right.updateRange();
@@ -170,15 +170,15 @@ public class ArbreB {
      * @param split the split result of the previous root
      */
     private void createNewRoot(SplitResult split) {
-        Noeud newRoot = new Noeud(false);
+        Node newRoot = new Node(false);
 
-        newRoot.cles[0] = split.separatorKey;
-        newRoot.enfants[0] = racine;
-        newRoot.enfants[1] = split.rightNode;
-        newRoot.taille = 1;
+        newRoot.keys[0] = split.separatorKey;
+        newRoot.children[0] = root;
+        newRoot.children[1] = split.rightNode;
+        newRoot.keyCount = 1;
         newRoot.updateRange();
 
-        racine = newRoot;
+        root = newRoot;
     }
 
     // ----------------- Search Operations -----------------
@@ -189,8 +189,8 @@ public class ArbreB {
      * @param key the key to search for
      * @return the associated value, or null if absent
      */
-    public String recherche(String key) {
-        return BTreeSearch.exact(racine, key);
+    public String search(String key) {
+        return BTreeSearch.exact(root, key);
     }
 
     /**
@@ -200,8 +200,8 @@ public class ArbreB {
      * @param max the upper boundary
      * @return matching values ordered by key
      */
-    public List<String> rechercheIntervalle(String min, String max) {
-        return BTreeSearch.range(racine, min, max);
+    public List<String> searchIntervalle(String min, String max) {
+        return BTreeSearch.range(root, min, max);
     }
 
     /**
@@ -210,19 +210,19 @@ public class ArbreB {
      * @param prefix the prefix to search for
      * @return matching entries formatted as "key -> value"
      */
-    public List<String> recherchePrefixe(String prefix) {
-        return BTreeSearch.prefix(racine, prefix);
+    public List<String> prefixSearch(String prefix) {
+        return BTreeSearch.prefix(root, prefix);
     }
 
     // ----------------- Display -----------------
 
     public void prettyPrint() {
-        BTreePrinter.print(racine);
+        BTreePrinter.print(root);
     }
 
     @Override
     public String toString() {
-        return String.valueOf(racine);
+        return String.valueOf(root);
     }
 
     // ----------------- Helper Class -----------------
@@ -233,9 +233,9 @@ public class ArbreB {
     private static final class SplitResult {
 
         private final String separatorKey;
-        private final Noeud rightNode;
+        private final Node rightNode;
 
-        private SplitResult(String separatorKey, Noeud rightNode) {
+        private SplitResult(String separatorKey, Node rightNode) {
             this.separatorKey = separatorKey;
             this.rightNode = rightNode;
         }

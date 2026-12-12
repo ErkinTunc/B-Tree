@@ -1,9 +1,11 @@
 
-package arbreb;
+package btree;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import btree.BTree;
 
 import java.util.List;
 
@@ -11,15 +13,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class ArbreBSearchTest {
+class BTreeSearchTest {
 
-    private ArbreB tree;
+    private BTree tree;
 
     // ----------------- Setup -----------------
 
     @BeforeEach
     void setUp() {
-        tree = new ArbreB();
+        tree = new BTree();
     }
 
     // ----------------- Exact Search Tests -----------------
@@ -27,7 +29,7 @@ class ArbreBSearchTest {
     @Test
     @DisplayName("Searching an empty tree returns null")
     void shouldReturnNullWhenTreeIsEmpty() {
-        assertNull(tree.recherche("Paris"));
+        assertNull(tree.search("Paris"));
     }
 
     // ----------------- Range Search Tests -----------------
@@ -35,10 +37,10 @@ class ArbreBSearchTest {
     @Test
     @DisplayName("Range search returns values within the given boundaries")
     void shouldFindValuesWithinRange() {
-        tree.ajouter("Lyon", "69");
-        tree.ajouter("Paris", "75");
+        tree.insert("Lyon", "69");
+        tree.insert("Paris", "75");
 
-        List<String> result = tree.rechercheIntervalle("Lyon", "Paris");
+        List<String> result = tree.searchIntervalle("Lyon", "Paris");
 
         verifyUnorderedMatches(List.of("69", "75"), result);
     }
@@ -46,15 +48,15 @@ class ArbreBSearchTest {
     @Test
     @DisplayName("Range search returns values across multiple leaves")
     void shouldFindValuesAcrossMultipleLeaves() {
-        tree.ajouter("A", "1");
-        tree.ajouter("B", "2");
-        tree.ajouter("C", "3");
-        tree.ajouter("D", "4");
-        tree.ajouter("E", "5");
-        tree.ajouter("F", "6");
-        tree.ajouter("G", "7");
+        tree.insert("A", "1");
+        tree.insert("B", "2");
+        tree.insert("C", "3");
+        tree.insert("D", "4");
+        tree.insert("E", "5");
+        tree.insert("F", "6");
+        tree.insert("G", "7");
 
-        List<String> result = tree.rechercheIntervalle("B", "F");
+        List<String> result = tree.searchIntervalle("B", "F");
 
         assertEquals(List.of("2", "3", "4", "5", "6"), result);
     }
@@ -62,12 +64,12 @@ class ArbreBSearchTest {
     @Test
     @DisplayName("Range search returns an empty list when no keys match")
     void shouldReturnEmptyListForUnmatchedRange() {
-        tree.ajouter("A", "1");
-        tree.ajouter("B", "2");
-        tree.ajouter("E", "5");
-        tree.ajouter("F", "6");
+        tree.insert("A", "1");
+        tree.insert("B", "2");
+        tree.insert("E", "5");
+        tree.insert("F", "6");
 
-        List<String> result = tree.rechercheIntervalle("C", "D");
+        List<String> result = tree.searchIntervalle("C", "D");
 
         assertTrue(result.isEmpty());
     }
@@ -77,27 +79,27 @@ class ArbreBSearchTest {
     @Test
     @DisplayName("Prefix search ignores case and accents")
     void shouldIgnoreCaseAndAccentsInPrefixSearch() {
-        tree.ajouter("Évry", "91");
-        tree.ajouter("Paris", "75");
+        tree.insert("Évry", "91");
+        tree.insert("Paris", "75");
 
         List<String> expected = List.of("Évry -> 91");
 
-        assertEquals(expected, tree.recherchePrefixe("e"));
-        assertEquals(expected, tree.recherchePrefixe("E"));
+        assertEquals(expected, tree.prefixSearch("e"));
+        assertEquals(expected, tree.prefixSearch("E"));
     }
 
     @Test
     @DisplayName("Normalized prefix search finds matching keys across multiple leaves")
     void shouldFindPrefixMatchesAcrossMultipleLeaves() {
-        tree.ajouter("Évry", "91");
-        tree.ajouter("Paris", "75");
-        tree.ajouter("Evreux", "27");
-        tree.ajouter("Lyon", "69");
-        tree.ajouter("evian", "74");
-        tree.ajouter("Écully", "69");
-        tree.ajouter("Bordeaux", "33");
+        tree.insert("Évry", "91");
+        tree.insert("Paris", "75");
+        tree.insert("Evreux", "27");
+        tree.insert("Lyon", "69");
+        tree.insert("evian", "74");
+        tree.insert("Écully", "69");
+        tree.insert("Bordeaux", "33");
 
-        List<String> result = tree.recherchePrefixe("é");
+        List<String> result = tree.prefixSearch("é");
         List<String> expected = List.of("Évry -> 91", "Evreux -> 27", "evian -> 74", "Écully -> 69");
 
         verifyUnorderedMatches(expected, result);
@@ -106,11 +108,11 @@ class ArbreBSearchTest {
     @Test
     @DisplayName("Prefix search returns an empty list when no keys match")
     void shouldReturnEmptyListForUnmatchedPrefix() {
-        tree.ajouter("Paris", "75");
-        tree.ajouter("Lyon", "69");
-        tree.ajouter("Marseille", "13");
+        tree.insert("Paris", "75");
+        tree.insert("Lyon", "69");
+        tree.insert("Marseille", "13");
 
-        List<String> result = tree.recherchePrefixe("xyz");
+        List<String> result = tree.prefixSearch("xyz");
 
         assertTrue(result.isEmpty());
     }

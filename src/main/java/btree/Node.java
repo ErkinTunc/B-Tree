@@ -1,37 +1,37 @@
 
-package arbreb;
+package btree;
 
 /**
  * Represents a leaf or an internal node of the tree.
  * Leaves store key-value pairs, while internal nodes store
  * separator keys and child references.
  */
-final class Noeud {
+final class Node {
 
     // ----------------- Fields -----------------
 
-    final boolean estFeuille;
-    final String[] cles;
-    final String[] valeurs;
-    final Noeud[] enfants;
+    final boolean isLeaf;
+    final String[] keys;
+    final String[] values;
+    final Node[] children;
 
-    int taille = 0;
+    int keyCount = 0;
 
     String minKey;
     String maxKey;
 
     // ----------------- Constructor -----------------
 
-    Noeud(boolean isLeaf) {
-        this.estFeuille = isLeaf;
-        this.cles = new String[ArbreB.M];
+    Node(boolean isLeaf) {
+        this.isLeaf = isLeaf;
+        this.keys = new String[BTree.M];
 
         if (isLeaf) {
-            this.valeurs = new String[ArbreB.M];
-            this.enfants = null;
+            this.values = new String[BTree.M];
+            this.children = null;
         } else {
-            this.valeurs = null;
-            this.enfants = new Noeud[ArbreB.M + 1];
+            this.values = null;
+            this.children = new Node[BTree.M + 1];
         }
     }
 
@@ -45,13 +45,13 @@ final class Noeud {
      * @return the child index
      */
     int findChildIndex(String key) {
-        for (int i = 0; i < taille; i++) {
-            if (key.compareTo(cles[i]) < 0) {
+        for (int i = 0; i < keyCount; i++) {
+            if (key.compareTo(keys[i]) < 0) {
                 return i;
             }
         }
 
-        return taille;
+        return keyCount;
     }
 
     /**
@@ -68,17 +68,17 @@ final class Noeud {
             throw new NullPointerException("Erreur: la clé est null.");
         }
 
-        if (taille < 0 || taille > ArbreB.M) {
-            throw new IllegalArgumentException("Erreur: taille du noeud invalide (" + taille + "),ArbreB.M=" + ArbreB.M);
+        if (keyCount < 0 || keyCount > BTree.M) {
+            throw new IllegalArgumentException("Erreur: keyCount du noeud invalide (" + keyCount + "),ArbreB.M=" + BTree.M);
         }
 
-        for (int i = 0; i < taille; i++) {
-            if (key.compareTo(cles[i]) <= 0) {
+        for (int i = 0; i < keyCount; i++) {
+            if (key.compareTo(keys[i]) <= 0) {
                 return i;
             }
         }
 
-        return taille;
+        return keyCount;
     }
 
     // ----------------- Insertion -----------------
@@ -93,19 +93,19 @@ final class Noeud {
      * @throws NullPointerException if the key is null
      * @throws IllegalArgumentException if the insertion is invalid
      */
-    void insertAt(int position, String key, String value, Noeud child) {
+    void insertAt(int position, String key, String value, Node child) {
         validateInsertion(position, key, value, child);
         shiftRight(position);
 
-        cles[position] = key;
+        keys[position] = key;
 
-        if (estFeuille) {
-            valeurs[position] = value;
+        if (isLeaf) {
+            values[position] = value;
         } else {
-            enfants[position + 1] = child;
+            children[position + 1] = child;
         }
 
-        taille++;
+        keyCount++;
     }
 
     /**
@@ -118,26 +118,26 @@ final class Noeud {
      * @throws NullPointerException if the key is null
      * @throws IllegalArgumentException if the insertion is invalid
      */
-    private void validateInsertion(int position, String key, String value, Noeud child) {
+    private void validateInsertion(int position, String key, String value, Node child) {
         if (key == null) {
             throw new NullPointerException("Erreur: clé est null.");
         }
 
-        if (position < 0 || position > taille) {
+        if (position < 0 || position > keyCount) {
             throw new IllegalArgumentException(
-                    "Erreur: position " + position + " invalide pour un noeud de taille " + taille);
+                    "Erreur: position " + position + " invalide pour un noeud de keyCount " + keyCount);
         }
 
-        if (taille >= ArbreB.M) {
+        if (keyCount >= BTree.M) {
             throw new IllegalArgumentException(
-                    "Erreur: le noeud est déjà plein (taille=" + taille + ",ArbreB.M=" + ArbreB.M + ")");
+                    "Erreur: le noeud est déjà plein (keyCount=" + keyCount + ",ArbreB.M=" + BTree.M + ")");
         }
 
-        if (estFeuille && value == null) {
+        if (isLeaf && value == null) {
             throw new IllegalArgumentException("Erreur: valeur ne peut pas être null dans une feuille.");
         }
 
-        if (!estFeuille && child == null) {
+        if (!isLeaf && child == null) {
             throw new IllegalArgumentException("Erreur: enfant ne peut pas être null dans un noeud interne.");
         }
     }
@@ -149,18 +149,18 @@ final class Noeud {
      * @param position the position to free
      */
     private void shiftRight(int position) {
-        for (int i = taille - 1; i >= position; i--) {
-            cles[i + 1] = cles[i];
+        for (int i = keyCount - 1; i >= position; i--) {
+            keys[i + 1] = keys[i];
 
-            if (estFeuille) {
-                valeurs[i + 1] = valeurs[i];
+            if (isLeaf) {
+                values[i + 1] = values[i];
             }
         }
 
-        if (!estFeuille) {
+        if (!isLeaf) {
             // The left child stays in place during insertion.
-            for (int i = taille; i >= position + 1; i--) {
-                enfants[i + 1] = enfants[i];
+            for (int i = keyCount; i >= position + 1; i--) {
+                children[i + 1] = children[i];
             }
         }
     }
@@ -171,16 +171,16 @@ final class Noeud {
      * Updates the minimum and maximum keys of a non-empty subtree.
      */
     void updateRange() {
-        if (taille <= 0) {
+        if (keyCount <= 0) {
             return;
         }
 
-        if (estFeuille) {
-            minKey = cles[0];
-            maxKey = cles[taille - 1];
+        if (isLeaf) {
+            minKey = keys[0];
+            maxKey = keys[keyCount - 1];
         } else {
-            minKey = enfants[0].minKey;
-            maxKey = enfants[taille].maxKey;
+            minKey = children[0].minKey;
+            maxKey = children[keyCount].maxKey;
         }
     }
 
@@ -190,24 +190,24 @@ final class Noeud {
     public String toString() {
         StringBuilder builder = new StringBuilder();
 
-        builder.append(estFeuille ? "Feuille(" : "Noeud(");
+        builder.append(isLeaf ? "Feuille(" : "Noeud(");
 
-        if (!estFeuille) {
-            builder.append(enfants[0]).append(" | ");
+        if (!isLeaf) {
+            builder.append(children[0]).append(" | ");
         }
 
-        for (int i = 0; i < taille; i++) {
-            builder.append(cles[i]);
-            builder.append(estFeuille ? ": " : " | ");
+        for (int i = 0; i < keyCount; i++) {
+            builder.append(keys[i]);
+            builder.append(isLeaf ? ": " : " | ");
 
-            if (estFeuille) {
-                builder.append(valeurs[i]);
+            if (isLeaf) {
+                builder.append(values[i]);
             } else {
-                builder.append(enfants[i + 1]);
+                builder.append(children[i + 1]);
             }
 
-            if (i + 1 < taille) {
-                builder.append(estFeuille ? ", " : " | ");
+            if (i + 1 < keyCount) {
+                builder.append(isLeaf ? ", " : " | ");
             }
         }
 

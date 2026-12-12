@@ -1,22 +1,24 @@
 
-package arbreb;
+package btree;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import btree.BTree;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-class ArbreBInsertionTest {
+class BTreeInsertionTest {
 
-    private ArbreB tree;
+    private BTree tree;
 
     // ----------------- Setup -----------------
 
     @BeforeEach
     void setUp() {
-        tree = new ArbreB();
+        tree = new BTree();
     }
 
     // ----------------- Basic Insertion Tests -----------------
@@ -27,50 +29,50 @@ class ArbreBInsertionTest {
         String key = "Paris";
         String value = "76";
 
-        tree.ajouter(key, value);
+        tree.insert(key, value);
 
-        assertEquals(value, tree.recherche(key));
+        assertEquals(value, tree.search(key));
     }
 
     @Test
     @DisplayName("Missing key returns null")
     void shouldReturnNullForMissingKey() {
-        tree.ajouter("Paris", "76");
+        tree.insert("Paris", "76");
 
-        assertNull(tree.recherche("Lyon"));
+        assertNull(tree.search("Lyon"));
     }
 
     @Test
     @DisplayName("Multiple inserted keys return their associated values")
     void shouldFindMultipleInsertedKeys() {
-        tree.ajouter("Lyon", "69");
-        tree.ajouter("Paris", "75");
+        tree.insert("Lyon", "69");
+        tree.insert("Paris", "75");
 
-        assertEquals("69", tree.recherche("Lyon"));
-        assertEquals("75", tree.recherche("Paris"));
+        assertEquals("69", tree.search("Lyon"));
+        assertEquals("75", tree.search("Paris"));
     }
 
     @Test
     @DisplayName("Keys remain searchable when inserted in unsorted order")
     void shouldSupportUnsortedInsertions() {
-        tree.ajouter("Paris", "75");
-        tree.ajouter("Bordeaux", "33");
-        tree.ajouter("Lyon", "69");
-        tree.ajouter("Marseille", "13");
-        tree.ajouter("Amiens", "80");
+        tree.insert("Paris", "75");
+        tree.insert("Bordeaux", "33");
+        tree.insert("Lyon", "69");
+        tree.insert("Marseille", "13");
+        tree.insert("Amiens", "80");
 
-        assertEquals("75", tree.recherche("Paris"));
-        assertEquals("33", tree.recherche("Bordeaux"));
-        assertEquals("69", tree.recherche("Lyon"));
-        assertEquals("13", tree.recherche("Marseille"));
-        assertEquals("80", tree.recherche("Amiens"));
+        assertEquals("75", tree.search("Paris"));
+        assertEquals("33", tree.search("Bordeaux"));
+        assertEquals("69", tree.search("Lyon"));
+        assertEquals("13", tree.search("Marseille"));
+        assertEquals("80", tree.search("Amiens"));
     }
 
     @Test
     @DisplayName("Keys remain searchable when inserted in descending order")
     void shouldSupportDescendingInsertions() {
         for (int i = 9; i >= 0; i--) {
-            tree.ajouter("Key" + i, "Value" + i);
+            tree.insert("Key" + i, "Value" + i);
         }
 
         verifySequentialEntries(10);
@@ -81,15 +83,15 @@ class ArbreBInsertionTest {
     @Test
     @DisplayName("All inserted keys remain searchable after a leaf split")
     void shouldPreserveKeysAfterLeafSplit() {
-        insertSequentialEntries(ArbreB.M);
+        insertSequentialEntries(BTree.M);
 
-        verifySequentialEntries(ArbreB.M);
+        verifySequentialEntries(BTree.M);
     }
 
     @Test
     @DisplayName("All inserted keys remain searchable after an internal node split")
     void shouldPreserveKeysAfterInternalSplit() {
-        assertEquals(3, ArbreB.M);
+        assertEquals(3, BTree.M);
 
         insertSequentialEntries(5);
 
@@ -99,15 +101,15 @@ class ArbreBInsertionTest {
     @Test
     @DisplayName("Missing keys return null after node splits")
     void shouldReturnNullForMissingKeysAfterSplits() {
-        tree.ajouter("B", "2");
-        tree.ajouter("C", "3");
-        tree.ajouter("E", "5");
-        tree.ajouter("G", "7");
-        tree.ajouter("I", "9");
+        tree.insert("B", "2");
+        tree.insert("C", "3");
+        tree.insert("E", "5");
+        tree.insert("G", "7");
+        tree.insert("I", "9");
 
-        assertNull(tree.recherche("A"));
-        assertNull(tree.recherche("D"));
-        assertNull(tree.recherche("Z"));
+        assertNull(tree.search("A"));
+        assertNull(tree.search("D"));
+        assertNull(tree.search("Z"));
     }
 
     // ----------------- Helper Methods -----------------
@@ -119,7 +121,7 @@ class ArbreBInsertionTest {
      */
     private void insertSequentialEntries(int count) {
         for (int i = 0; i < count; i++) {
-            tree.ajouter("Key" + i, "Value" + i);
+            tree.insert("Key" + i, "Value" + i);
         }
     }
 
@@ -130,7 +132,7 @@ class ArbreBInsertionTest {
      */
     private void verifySequentialEntries(int count) {
         for (int i = 0; i < count; i++) {
-            assertEquals("Value" + i, tree.recherche("Key" + i));
+            assertEquals("Value" + i, tree.search("Key" + i));
         }
     }
 }

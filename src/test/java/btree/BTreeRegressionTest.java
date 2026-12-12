@@ -1,23 +1,25 @@
 
-package arbreb;
+package btree;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import btree.BTree;
+
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-class ArbreBRegressionTest {
+class BTreeRegressionTest {
 
-    private ArbreB tree;
+    private BTree tree;
 
     // ----------------- Setup -----------------
 
     @BeforeEach
     void setUp() {
-        tree = new ArbreB();
+        tree = new BTree();
     }
 
     // ----------------- Duplicate Key Tests -----------------
@@ -25,8 +27,8 @@ class ArbreBRegressionTest {
     @Test
     @DisplayName("Duplicate key insertion replaces the existing value")
     void shouldReplaceValueForDuplicateKey() {
-        tree.ajouter("Paris", "75");
-        tree.ajouter("Paris", "75000");
+        tree.insert("Paris", "75");
+        tree.insert("Paris", "75000");
 
         verifySingleEntry("Paris", "75000");
     }
@@ -34,13 +36,13 @@ class ArbreBRegressionTest {
     @Test
     @DisplayName("Duplicate key insertion replaces the existing value after splits")
     void shouldReplaceDuplicateKeyAfterSplits() {
-        tree.ajouter("A", "1");
-        tree.ajouter("B", "2");
-        tree.ajouter("C", "3");
-        tree.ajouter("D", "4");
-        tree.ajouter("E", "5");
+        tree.insert("A", "1");
+        tree.insert("B", "2");
+        tree.insert("C", "3");
+        tree.insert("D", "4");
+        tree.insert("E", "5");
 
-        tree.ajouter("C", "30");
+        tree.insert("C", "30");
 
         verifySingleEntry("C", "30");
     }
@@ -50,13 +52,13 @@ class ArbreBRegressionTest {
     @Test
     @DisplayName("Range search finds a new minimum after insertion without a split")
     void shouldUpdateRangeMetadataAfterInsertion() {
-        tree.ajouter("B", "2");
-        tree.ajouter("C", "3");
-        tree.ajouter("D", "4");
-        tree.ajouter("E", "5");
+        tree.insert("B", "2");
+        tree.insert("C", "3");
+        tree.insert("D", "4");
+        tree.insert("E", "5");
 
         // Insert a new minimum without triggering a child split.
-        tree.ajouter("A", "1");
+        tree.insert("A", "1");
 
         verifySingleEntry("A", "1");
     }
@@ -64,12 +66,12 @@ class ArbreBRegressionTest {
     @Test
     @DisplayName("Range search finds a new maximum after insertion")
     void shouldUpdateMaximumMetadataAfterInsertion() {
-        tree.ajouter("D", "4");
-        tree.ajouter("C", "3");
-        tree.ajouter("B", "2");
-        tree.ajouter("A", "1");
+        tree.insert("D", "4");
+        tree.insert("C", "3");
+        tree.insert("B", "2");
+        tree.insert("A", "1");
 
-        tree.ajouter("E", "5");
+        tree.insert("E", "5");
 
         verifySingleEntry("E", "5");
     }
@@ -84,7 +86,7 @@ class ArbreBRegressionTest {
      * @param expectedValue the expected associated value
      */
     private void verifySingleEntry(String key, String expectedValue) {
-        assertEquals(expectedValue, tree.recherche(key));
-        assertEquals(List.of(expectedValue), tree.rechercheIntervalle(key, key));
+        assertEquals(expectedValue, tree.search(key));
+        assertEquals(List.of(expectedValue), tree.searchIntervalle(key, key));
     }
 }

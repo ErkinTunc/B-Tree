@@ -1,5 +1,5 @@
 
-package arbreb;
+package btree;
 
 /**
  * Prints an ASCII representation of the tree structure.
@@ -18,7 +18,7 @@ final class BTreePrinter {
      *
      * @param root the root node
      */
-    static void print(Noeud root) {
+    static void print(Node root) {
         if (root == null) {
             System.out.println("[empty tree]");
             return;
@@ -26,7 +26,7 @@ final class BTreePrinter {
 
         System.out.println("ROOT " + formatNode(root));
 
-        if (!root.estFeuille) {
+        if (!root.isLeaf) {
             printChildren(root, "");
         }
     }
@@ -38,12 +38,12 @@ final class BTreePrinter {
      * @param prefix      the indentation inherited from the parent
      * @param isLastChild whether the node is its parent's last child
      */
-    private static void printSubtree(Noeud node, String prefix, boolean isLastChild) {
+    private static void printSubtree(Node node, String prefix, boolean isLastChild) {
         String connector = isLastChild ? "\\-- " : "|-- ";
 
         System.out.println(prefix + connector + formatNode(node));
 
-        if (node.estFeuille) {
+        if (node.isLeaf) {
             return;
         }
 
@@ -57,10 +57,10 @@ final class BTreePrinter {
      * @param node   the parent node
      * @param prefix the indentation for its children
      */
-    private static void printChildren(Noeud node, String prefix) {
-        for (int i = 0; i <= node.taille; i++) {
-            boolean isLastChild = i == node.taille;
-            printSubtree(node.enfants[i], prefix, isLastChild);
+    private static void printChildren(Node node, String prefix) {
+        for (int i = 0; i <= node.keyCount; i++) {
+            boolean isLastChild = i == node.keyCount;
+            printSubtree(node.children[i], prefix, isLastChild);
         }
     }
 
@@ -72,8 +72,8 @@ final class BTreePrinter {
      * @param node the node to format
      * @return the formatted node
      */
-    private static String formatNode(Noeud node) {
-        String type = node.estFeuille ? "LEAF " : "NODE ";
+    private static String formatNode(Node node) {
+        String type = node.isLeaf ? "LEAF " : "NODE ";
         return type + formatKeys(node);
     }
 
@@ -83,13 +83,13 @@ final class BTreePrinter {
      * @param node the node containing the keys
      * @return the formatted key list
      */
-    private static String formatKeys(Noeud node) {
+    private static String formatKeys(Node node) {
         StringBuilder result = new StringBuilder("[");
 
-        for (int i = 0; i < node.taille; i++) {
-            result.append(node.cles[i]);
+        for (int i = 0; i < node.keyCount; i++) {
+            result.append(node.keys[i]);
 
-            if (i < node.taille - 1) {
+            if (i < node.keyCount - 1) {
                 result.append(", ");
             }
         }

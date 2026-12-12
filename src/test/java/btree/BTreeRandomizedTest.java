@@ -1,9 +1,11 @@
 
-package arbreb;
+package btree;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import btree.BTree;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,21 +14,21 @@ import java.util.TreeMap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-class ArbreBRandomizedTest {
+class BTreeRandomizedTest {
 
     private static final long SEED = 42L;
     private static final int OPERATION_COUNT = 10_000;
     private static final int MIN_KEY = 1_000;
     private static final int MAX_KEY = 1_999;
 
-    private ArbreB tree;
+    private BTree tree;
     private TreeMap<String, String> reference;
 
     // ----------------- Setup -----------------
 
     @BeforeEach
     void setUp() {
-        tree = new ArbreB();
+        tree = new BTree();
         reference = new TreeMap<>();
     }
 
@@ -70,7 +72,7 @@ class ArbreBRandomizedTest {
      */
     private void insertAndVerify(String key, String value, String message) {
         reference.put(key, value);
-        tree.ajouter(key, value);
+        tree.insert(key, value);
 
         verifyExactSearch(key, message);
     }
@@ -83,7 +85,7 @@ class ArbreBRandomizedTest {
      * @param message the assertion failure message
      */
     private void verifyExactSearch(String key, String message) {
-        assertEquals(reference.get(key), tree.recherche(key), message);
+        assertEquals(reference.get(key), tree.search(key), message);
     }
 
     /**
@@ -100,7 +102,7 @@ class ArbreBRandomizedTest {
 
         List<String> expected = new ArrayList<>(reference.subMap(min, true, max, true).values());
 
-        assertEquals(expected, tree.rechercheIntervalle(min, max), message);
+        assertEquals(expected, tree.searchIntervalle(min, max), message);
     }
 
     /**

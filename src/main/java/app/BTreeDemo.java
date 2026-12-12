@@ -1,14 +1,14 @@
 
 package app;
 
-import arbreb.ArbreB;
-
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Scanner;
+
+import btree.BTree;
 
 /**
  * Demonstrates the public B-tree API using sample entries
@@ -38,7 +38,7 @@ public final class BTreeDemo {
      * Demonstrates insertion, node splitting and range search.
      */
     public static void runSimpleDemo() {
-        ArbreB tree = new ArbreB();
+        BTree tree = new BTree();
 
         insertAndPrint(tree, "e", "eclat");
         insertAndPrint(tree, "a", "ajout");
@@ -51,7 +51,7 @@ public final class BTreeDemo {
         insertAndPrint(tree, "g", "girafe");
 
         printHeader("RANGE SEARCH [c, d]");
-        System.out.println(tree.rechercheIntervalle("c", "d"));
+        System.out.println(tree.searchIntervalle("c", "d"));
     }
 
     /**
@@ -60,7 +60,7 @@ public final class BTreeDemo {
      * @throws IOException if the dataset cannot be loaded
      */
     public static void runCommunesDemo() throws IOException {
-        ArbreB tree = new ArbreB();
+        BTree tree = new BTree();
 
         int recordCount = loadDataset(tree);
 
@@ -78,7 +78,7 @@ public final class BTreeDemo {
      * @return the number of records read
      * @throws IOException if the dataset cannot be opened
      */
-    private static int loadDataset(ArbreB tree) throws IOException {
+    private static int loadDataset(BTree tree) throws IOException {
         if (!Files.exists(DATASET_PATH)) {
             throw new IOException("Dataset not found: " + DATASET_PATH.toAbsolutePath());
         }
@@ -89,7 +89,7 @@ public final class BTreeDemo {
             while (scanner.hasNextLine()) {
                 String key = scanner.nextLine();
 
-                tree.ajouter(key, "record-" + recordCount);
+                tree.insert(key, "record-" + recordCount);
                 recordCount++;
             }
         }
@@ -104,11 +104,11 @@ public final class BTreeDemo {
      *
      * @param tree the tree to search
      */
-    private static void runExactSearchDemo(ArbreB tree) {
+    private static void runExactSearchDemo(BTree tree) {
         printHeader("EXACT SEARCH");
 
-        printExactResult("Chinon", tree.recherche("Chinon"));
-        printExactResult("Mars", tree.recherche("Mars"));
+        printExactResult("Chinon", tree.search("Chinon"));
+        printExactResult("Mars", tree.search("Mars"));
     }
 
     /**
@@ -117,8 +117,8 @@ public final class BTreeDemo {
      * @param tree   the tree to search
      * @param prefix the search prefix
      */
-    private static void runPrefixSearchDemo(ArbreB tree, String prefix) {
-        List<String> results = tree.recherchePrefixe(prefix);
+    private static void runPrefixSearchDemo(BTree tree, String prefix) {
+        List<String> results = tree.prefixSearch(prefix);
 
         printHeader("PREFIX SEARCH \"" + prefix + "\"");
         printPrefixResults(results);
@@ -177,8 +177,8 @@ public final class BTreeDemo {
      * @param key   the key to insert
      * @param value the associated value
      */
-    private static void insertAndPrint(ArbreB tree, String key, String value) {
-        tree.ajouter(key, value);
+    private static void insertAndPrint(BTree tree, String key, String value) {
+        tree.insert(key, value);
 
         System.out.printf("%n%s[ INSERT %s ]%s%n", ORANGE, key, RESET);
         tree.prettyPrint();
