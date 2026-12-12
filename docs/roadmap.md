@@ -1,169 +1,98 @@
+
 # Project Roadmap
 
-This roadmap shows how the project is evolving from an academic B-Tree implementation into a more complete Java indexing and storage-engine project.
+The project focuses on database indexing internals,
+from a tested in-memory tree to more advanced
+indexing and storage concepts.
 
-The focus is not only on adding features, but on demonstrating **correctness, maintainability, measurable performance, and database/storage concepts**.
+## Completed
 
-## Current Foundation
-
-The project currently includes:
-
-- In-memory B-Tree indexing
-- Key-value insertion
-- Exact search
-- Range queries
-- Case-insensitive and accent-insensitive prefix search
+- In-memory key-value indexing
+- Exact, range and normalized prefix searches
 - Leaf and internal node splitting
 - Duplicate-key replacement
-- `minKey` / `maxKey` based range pruning
-- JUnit 5 regression tests
-- Gradle-based build and test workflow
+- Subtree pruning using range metadata
+- Separation of insertion, search and visualization
+- Configurable node capacity
+- Independent tree instances
+- Regression and structural invariant tests
+- Randomized testing against TreeMap
+- JaCoCo and PIT integration
+- GitHub Actions CI
+- Municipality dataset demonstration
 
-The current engineering focus is to keep the implementation stable while improving internal structure and test coverage.
+See [Testing Strategy](testing.md) for validation results.
 
----
+## Planned
 
-## Near-Term Milestones
+### 1. Node encapsulation
 
-### 1. Correctness & Regression Safety
+- Make node fields private.
+- Separate leaf insertion from internal-node insertion.
+- Move local node operations closer to their data.
+- Clear unused references after node splits.
+- Simplify and standardize the public API.
 
-Strengthen the automated test suite around:
+### 2. Presentation separation
 
-- Split behavior
-- Deep-tree searches
-- Range queries across multiple leaves
-- Duplicate-key handling
-- Structural B-Tree invariants
-- `minKey` / `maxKey` consistency
+- Keep console output outside the indexing logic.
+- Separate visualization from the core package.
+- Preserve the existing demonstration scenarios.
 
-**Why it matters:** demonstrates disciplined debugging, regression testing, and algorithmic correctness.
+### 3. B+ tree extension
 
-### 2. Architecture Refactoring
+- Introduce linked leaves.
+- Support sequential range scans.
+- Validate leaf ordering and link consistency.
+- Compare recursive and linked-leaf range traversal.
 
-Refactor the current implementation into focused components such as:
+### 4. Performance benchmarking
 
-```text
-ArbreB
-Noeud
-SplitResult
-BTreeSearch
-BTreePrinter
-KeyNormalizer
-```
-
-**Why it matters:** improves maintainability and demonstrates separation of concerns in a non-trivial data-structure implementation.
-
-### 3. Real Dataset Integration
-
-Move dataset loading into a dedicated ingestion layer and expose useful tree statistics:
-
-- Record count
-- Tree height
-- Node count
-- Leaf count
-- Fill ratio
-- Build duration
-
-**Why it matters:** connects the data structure to realistic indexing workloads.
-
----
-
-## Performance Milestone
-
-Benchmark the B-Tree against linear search on progressively larger datasets.
-
-Planned measurements include:
+Use JMH to measure:
 
 - Insert throughput
 - Exact lookup latency
-- Range-query latency
-- Prefix-query latency
-- Memory usage where relevant
+- Range query latency
+- Prefix query latency
+- Impact of different node capacities
 
-JMH is planned for repeatable Java benchmarks.
+Compare results against linear search and TreeMap
+where their behavior is equivalent.
 
-**Why it matters:** turns performance claims into measurable evidence.
+Document the workload, dataset size, environment
+and observed trade-offs.
 
----
+### 5. Dataset and developer experience
 
-## Persistence Milestone
+- Separate dataset loading from demonstration code.
+- Add automated dataset integration tests.
+- Expose tree statistics.
+- Improve the command-line interface.
+- Keep documentation and releases up to date.
 
-The major evolution of the project is moving from an in-memory index toward a persistent storage engine.
+## Possible extensions
 
-Planned work includes:
+These are outside the current development scope:
 
-```text
-Page
-PageId
-PageManager
-DiskStorage
-NodeSerializer
-```
-
-The goal is to support:
-
-- Saving the index
-- Reloading it after application restart
-- Page-based disk storage
-- Child references through page identifiers
-- Documented on-disk layout
-
-**Why it matters:** introduces storage-engine fundamentals such as serialization, page management, and disk-oriented indexing.
-
----
-
-## Developer Experience & Delivery
-
-Planned repository improvements include:
-
-- GitHub Actions
-- Automated Gradle tests on push and pull requests
-- JavaDoc for public APIs
-- Spotless or Checkstyle
-- Tagged releases
-- Benchmark documentation
-- Architecture and design-decision documentation
-
-Suggested release progression:
-
-```text
-v0.1  Baseline implementation
-v0.2  Refactored in-memory index
-v0.3  Benchmarked index
-v1.0  Persistent page-based index
-```
-
----
-
-## Long-Term Extensions
-
-Once the core engine is stable:
-
-- Configurable node order
-- Binary search inside nodes
+- Persistent storage
+- Page-based node representation
 - Bulk loading
 - Deletion
-- LRU page cache
-- Concurrent readers
-- Crash-safety concepts / WAL
-- Visualization
-- Optional REST interface
+- Page caching
+- A simplified LSM-tree implementation
 
-These are intentionally secondary to correctness, performance, and persistence.
+Extensions will be evaluated after the current index
+is fully encapsulated and benchmarked.
 
----
+## Planned releases
 
-## Target Outcome
+| Version | Milestone |
+| :--- | :--- |
+| v0.2.0 | Configurable index and extended test suite |
+| v0.3.0 | Node encapsulation and presentation separation |
+| v0.4.0 | Linked-leaf range traversal |
+| v0.5.0 | Performance benchmarks |
+| v1.0.0 | Documented and reproducible indexing engine |
 
-The intended final result is a **Java B-Tree storage-engine project** that demonstrates:
-
-- Database indexing fundamentals
-- Data-structure and algorithm design
-- Regression and invariant testing
-- Refactoring and maintainable architecture
-- Performance benchmarking
-- Real dataset ingestion
-- Persistent page-based storage
-- Professional Java build and CI workflows
-
-The project is designed to remain focused on **indexing and storage internals**, rather than becoming a generic CRUD application.
+Release numbers are provisional until the corresponding
+milestones are completed.
