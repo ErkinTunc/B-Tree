@@ -45,6 +45,35 @@ class ArbreBSearchTest {
         assertTrue(result.contains("75"));
     }
 
+    @Test
+    @DisplayName("Range search returns values across multiple leaves")
+    void shouldFindValuesAcrossMultipleLeaves() {
+        tree.ajouter("A", "1");
+        tree.ajouter("B", "2");
+        tree.ajouter("C", "3");
+        tree.ajouter("D", "4");
+        tree.ajouter("E", "5");
+        tree.ajouter("F", "6");
+        tree.ajouter("G", "7");
+
+        List<String> result = tree.rechercheIntervalle("B", "F");
+
+        assertEquals(List.of("2", "3", "4", "5", "6"), result);
+    }
+
+    @Test
+    @DisplayName("Range search returns an empty list when no keys match")
+    void shouldReturnEmptyListForUnmatchedRange() {
+        tree.ajouter("A", "1");
+        tree.ajouter("B", "2");
+        tree.ajouter("E", "5");
+        tree.ajouter("F", "6");
+
+        List<String> result = tree.rechercheIntervalle("C", "D");
+
+        assertTrue(result.isEmpty());
+    }
+
     // ----------------- Prefix Search Tests -----------------
 
     @Test
@@ -58,4 +87,37 @@ class ArbreBSearchTest {
         assertEquals(expected, tree.recherchePrefixe("e"));
         assertEquals(expected, tree.recherchePrefixe("E"));
     }
+
+    @Test
+    @DisplayName("Normalized prefix search finds matching keys across multiple leaves")
+    void shouldFindPrefixMatchesAcrossMultipleLeaves() {
+        tree.ajouter("Évry", "91");
+        tree.ajouter("Paris", "75");
+        tree.ajouter("Evreux", "27");
+        tree.ajouter("Lyon", "69");
+        tree.ajouter("evian", "74");
+        tree.ajouter("Écully", "69");
+        tree.ajouter("Bordeaux", "33");
+
+        List<String> result = tree.recherchePrefixe("é");
+
+        assertEquals(4, result.size());
+        assertTrue(result.contains("Évry -> 91"));
+        assertTrue(result.contains("Evreux -> 27"));
+        assertTrue(result.contains("evian -> 74"));
+        assertTrue(result.contains("Écully -> 69"));
+    }
+
+    @Test
+    @DisplayName("Prefix search returns an empty list when no keys match")
+    void shouldReturnEmptyListForUnmatchedPrefix() {
+        tree.ajouter("Paris", "75");
+        tree.ajouter("Lyon", "69");
+        tree.ajouter("Marseille", "13");
+
+        List<String> result = tree.recherchePrefixe("xyz");
+
+        assertTrue(result.isEmpty());
+    }
+
 }
