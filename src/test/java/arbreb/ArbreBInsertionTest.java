@@ -12,14 +12,14 @@ class ArbreBInsertionTest {
 
     private ArbreB tree;
 
-    // ---------------- Setup  --------------
+    // ----------------- Setup -----------------
 
     @BeforeEach
     void setUp() {
         tree = new ArbreB();
     }
 
-    // ----------------- Tests ---------------
+    // ----------------- Basic Insertion Tests -----------------
 
     @Test
     @DisplayName("Inserted key returns its associated value")
@@ -38,18 +38,6 @@ class ArbreBInsertionTest {
         tree.ajouter("Paris", "76");
 
         assertNull(tree.recherche("Lyon"));
-    }
-
-    @Test
-    @DisplayName("All inserted keys remain searchable after a leaf split")
-    void shouldPreserveKeysAfterLeafSplit() {
-        for (int i = 0; i < ArbreB.M; i++) {
-            tree.ajouter("Key" + i, "Value" + i);
-        }
-
-        for (int i = 0; i < ArbreB.M; i++) {
-            assertEquals("Value" + i, tree.recherche("Key" + i));
-        }
     }
 
     @Test
@@ -76,6 +64,20 @@ class ArbreBInsertionTest {
         assertEquals("69", tree.recherche("Lyon"));
         assertEquals("13", tree.recherche("Marseille"));
         assertEquals("80", tree.recherche("Amiens"));
+    }
+
+    // ----------------- Split Tests -----------------
+
+    @Test
+    @DisplayName("All inserted keys remain searchable after a leaf split")
+    void shouldPreserveKeysAfterLeafSplit() {
+        for (int i = 0; i < ArbreB.M; i++) {
+            tree.ajouter("Key" + i, "Value" + i);
+        }
+
+        for (int i = 0; i < ArbreB.M; i++) {
+            assertEquals("Value" + i, tree.recherche("Key" + i));
+        }
     }
 
     @Test

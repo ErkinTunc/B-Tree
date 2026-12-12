@@ -20,7 +20,7 @@ class ArbreBRegressionTest {
         tree = new ArbreB();
     }
 
-    // ----------------- Tests -----------------
+    // ----------------- Duplicate Key Tests -----------------
 
     @Test
     @DisplayName("Duplicate key insertion replaces the existing value")
@@ -34,6 +34,8 @@ class ArbreBRegressionTest {
                 List.of("75000"),
                 tree.rechercheIntervalle("Paris", "Paris"));
     }
+
+    // ----------------- Range Metadata Tests -----------------
 
     @Test
     @DisplayName("Range search finds a new minimum after insertion without a split")
