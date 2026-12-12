@@ -1,127 +1,132 @@
+
 # Testing Strategy
 
-This document describes how the B-Tree implementation is tested before and during refactoring.
+The test suite protects search correctness, tree structure and existing behavior during refactoring.
 
-The main goal is to protect existing behavior, reproduce known bugs, and prevent structural regressions while the project evolves from an academic implementation into a more maintainable indexing engine.
+## Test results
 
-## Test Philosophy
+| Metric | Result |
+| :--- | :---: |
+| Automated tests | 65/65 passing |
+| Randomized operations | 50,000 |
+| Line coverage (btree package) | 98.6% |
+| Branch coverage (btree package) | 97.2% |
+| Mutation coverage (PIT) | 97.7% |
+| Test strength (PIT) | 98.3% |
 
-The project follows a **regression-first refactoring approach**:
+## Test suite
 
-1. Capture current behavior with automated tests.
-2. Reproduce known bugs with dedicated regression tests.
-3. Apply the smallest possible fix.
-4. Run the full test suite after each meaningful change.
-5. Add structural invariant tests before larger architectural changes.
+All tests use JUnit 5 and are located in `src/test/java/btree`.
 
-Tests rely on **JUnit 5 assertions**, not manual inspection of console output.
+| Test class | Tests | Responsibility |
+| :--- | ---: | :--- |
+| BTreeInsertionTest | 8 | Insertion, node splitting and key replacement |
+| BTreeSearchTest | 9 | Exact, range and prefix searches |
+| BTreeRegressionTest | 6 | Known bugs and invalid inputs |
+| BTreeConfigurationTest | 11 | Capacity validation and instance independence |
+| BTreeInvariantTest | 10 | Structural correctness |
+| BTreeRandomizedTest | 5 | Comparison against TreeMap |
+| NodeTest | 9 | Node validation and boundary conditions |
+| BTreePrinterTest | 4 | ASCII tree representation |
+| BTreeToStringTest | 3 | String representation |
+| **Total** | **65** | |
 
-## Current Automated Coverage
+The counts include parameterized test invocations.
 
-### Insertion
+## Regression testing
 
-Current tests cover:
+Two important bugs are covered by dedicated regression tests:
 
-- Simple key-value insertion
-- Missing-key lookup
-- Unsorted insertions
-- Leaf-node splitting
-- Internal-node splitting
-- Duplicate-key replacement
+- Duplicate keys were not always replaced correctly across node splits.
+- Stale `minKey` and `maxKey` metadata caused valid records to be skipped during range searches.
 
-### Search
+These tests remain in the suite to prevent the same bugs from returning during refactoring.
 
-Current tests cover:
+## Randomized testing
 
-- Exact search
-- Empty-tree search
-- Basic range search
-- Basic prefix search
-- Case-insensitive prefix matching
+The implementation is compared against Java's `TreeMap` as a reference.
 
-### Regression Scenarios
+- Fixed random seed: `42`
+- 10,000 operations per configuration
+- Split thresholds: `3`, `4`, `5`, `16`, `128`
+- Total: 50,000 randomized operations
 
-Dedicated regression tests are used for previously identified failure modes:
+The workload includes insertions, value replacements, exact lookups and inclusive range queries.
 
-- **Duplicate key replacement**  
-  Re-inserting an existing key should replace its value instead of creating a second logical record.
+Results are compared with `TreeMap` throughout the workload. All possible keys and the complete range are checked again at the end.
 
-- **Stale `minKey` / `maxKey` metadata**  
-  A key inserted into a child without causing a split must still remain reachable by range queries. This protects against incorrect subtree pruning caused by outdated metadata.
+The fixed seed makes failures reproducible.
 
-These tests are kept even after a bug is fixed so the same regression cannot silently return.
+## Structural invariants
 
-## Planned Structural Invariant Tests
+Behavioral tests alone cannot guarantee a valid tree structure.
 
-Behavioral tests are not enough for a tree-based index. The next testing layer will validate internal B-Tree invariants such as:
+Structural tests insert 1,000 shuffled keys for each of the five configurations and verify the tree after every insertion.
 
-- Keys remain ordered inside every node
-- Node capacity limits are respected
-- Internal-node child ordering is consistent with separator keys
-- All leaves remain at the expected depth
-- Splits do not lose keys or values
-- `minKey` and `maxKey` match the real subtree range
+The following invariants are checked:
 
-Some of these checks require controlled access to internal structure, so they will be added after the architecture is refactored without exposing implementation details unnecessarily.
+- Strictly ordered keys
+- Minimum node occupancy and maximum capacity
+- Valid leaf values and internal children
+- Correct separator keys
+- Non-overlapping child ranges
+- Equal leaf depth
+- Accurate subtree minimum and maximum keys
 
-## Planned Dataset & Integration Tests
+The private root is accessed through reflection without extending the public API solely for testing.
 
-Integration tests will use deterministic datasets separately from unit tests.
+## Mutation testing
 
-Planned scenarios include:
+PIT checks whether the test suite detects changes introduced into the implementation.
 
-- Loading a small fixed dataset
-- Verifying known lookups from `communes.txt`
-- Comparing range-query results with independently computed expected results
-- Testing prefix queries with accented and non-accented names
+| Mutation status | Count |
+| :--- | ---: |
+| Killed | 169 |
+| Survived | 3 |
+| No coverage | 1 |
+| **Total** | **173** |
 
-Loading a dataset successfully is **not** considered a test by itself; integration tests must contain assertions.
+Mutation coverage is 97.7%, with a test strength of 98.3%.
 
-## Running the Tests
+The three surviving mutants concern null range metadata in `BTreeSearch.isOutsideRange()`.
 
-Run the full test suite with Gradle:
+Under valid tree states, these mutations appear to preserve observable search results, although some may affect pruning performance.
+
+The uncovered mutant belongs to the unused private `SplitResult.toString()` method.
+
+No additional tests were introduced solely to achieve 100% coverage.
+
+## Running the tests
+
+Requires Java 21.
 
 ```bash
-./gradlew test
+./gradlew clean test
+./gradlew pitest
 ```
 
-On Windows:
+JaCoCo coverage reports are generated automatically after running the tests.
 
-```powershell
-.\gradlew.bat test
-```
+On Windows PowerShell, use `.\gradlew.bat` instead of `./gradlew`.
 
-Detailed HTML reports are generated at:
+## Reports
 
-```text
-build/reports/tests/test/index.html
-```
+| Tool | Report |
+| :--- | :--- |
+| JUnit | `build/reports/tests/test/index.html` |
+| JaCoCo | `build/reports/jacoco/test/html/index.html` |
+| PIT | `build/reports/pitest/index.html` |
 
-## Refactoring Rule
+JaCoCo metrics refer to the `btree` package. PIT targets the same package, excluding application and demonstration classes.
 
-After every small refactoring step:
+## Current limitations
 
-```text
-change
-  ↓
-run tests
-  ↓
-compare failures
-  ↓
-continue only if behavior is understood
-```
+- Automated integration tests for the municipality dataset are not yet implemented.
+- Randomized testing uses a fixed seed and a bounded key space.
+- Performance benchmarks and persistence testing remain outside the current scope.
 
-A refactoring is considered safe only when expected behavior remains protected by the test suite and any known failure is explicitly documented.
+## Continuous integration
 
-## Next Testing Milestones
+GitHub Actions runs the automated test suite on pushes to `main` and pull requests targeting `main`.
 
-- Add multiple leaf/internal split scenarios
-- Add search-after-deep-split tests
-- Add multi-leaf range queries
-- Add inclusive and empty-range cases
-- Add prefix queries across several leaves
-- Add randomized insertion-order tests
-- Add 1k–10k key correctness smoke tests
-- Add structural invariant validation
-
-The long-term goal is to make correctness measurable before introducing benchmarking and persistent storage.
+The full test suite is also run locally after each meaningful refactoring step.
