@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BTreeInvariantTest {
 
+    private static final int SPLIT_THRESHOLD = 3;
     private static final long SEED = 42L;
     private static final int KEY_COUNT = 100;
 
@@ -30,7 +31,7 @@ class BTreeInvariantTest {
 
     @BeforeEach
     void setUp() {
-        tree = new BTree();
+        tree = new BTree(SPLIT_THRESHOLD);
     }
 
     // ----------------- Invariant Tests -----------------
@@ -112,11 +113,12 @@ class BTreeInvariantTest {
         if (isRoot) {
             minimum = node.isLeaf ? 0 : 1;
         } else {
-            minimum = node.isLeaf ? BTree.M / 2 : (BTree.M - 1) / 2;
+            minimum = node.isLeaf ? SPLIT_THRESHOLD / 2 : (SPLIT_THRESHOLD - 1) / 2;
         }
 
+        assertEquals(SPLIT_THRESHOLD, node.keys.length);
         assertTrue(node.keyCount >= minimum, "Insufficient node occupancy");
-        assertTrue(node.keyCount < BTree.M, "Node capacity exceeded");
+        assertTrue(node.keyCount < SPLIT_THRESHOLD, "Node capacity exceeded");
     }
 
     /**

@@ -12,13 +12,14 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 class BTreeInsertionTest {
 
+    private static final int SPLIT_THRESHOLD = 3;
     private BTree tree;
 
     // ----------------- Setup -----------------
 
     @BeforeEach
     void setUp() {
-        tree = new BTree();
+        tree = new BTree(SPLIT_THRESHOLD);
     }
 
     // ----------------- Basic Insertion Tests -----------------
@@ -83,16 +84,14 @@ class BTreeInsertionTest {
     @Test
     @DisplayName("All inserted keys remain searchable after a leaf split")
     void shouldPreserveKeysAfterLeafSplit() {
-        insertSequentialEntries(BTree.M);
+        insertSequentialEntries(SPLIT_THRESHOLD);
 
-        verifySequentialEntries(BTree.M);
+        verifySequentialEntries(SPLIT_THRESHOLD);
     }
 
     @Test
     @DisplayName("All inserted keys remain searchable after an internal node split")
     void shouldPreserveKeysAfterInternalSplit() {
-        assertEquals(3, BTree.M);
-
         insertSequentialEntries(5);
 
         verifySequentialEntries(5);

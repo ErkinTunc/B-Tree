@@ -15,15 +15,34 @@ public class BTree {
 
     // ----------------- Fields -----------------
 
-    /** Number of keys that triggers a node split. */
-    public static int M = 3;
+    private static final int DEFAULT_SPLIT_THRESHOLD = 3;
+
+    private final int splitThreshold;
 
     private Node root;
 
     // ----------------- Constructor -----------------
 
+    /**
+     * Creates an empty tree with the default split threshold.
+     */
     public BTree() {
-        this.root = new Node(true);
+        this(DEFAULT_SPLIT_THRESHOLD);
+    }
+
+    /**
+     * Creates an empty tree with a configurable split threshold.
+     *
+     * @param splitThreshold the number of keys that triggers a node split
+     * @throws IllegalArgumentException if the threshold is less than 3
+     */
+    public BTree(int splitThreshold) {
+        if (splitThreshold < 3) {
+            throw new IllegalArgumentException("Split threshold must be at least 3.");
+        }
+
+        this.splitThreshold = splitThreshold;
+        this.root = new Node(true, splitThreshold);
     }
 
     // ----------------- Insertion -----------------
@@ -66,7 +85,7 @@ public class BTree {
 
             node.insertAt(position, key, value, null);
 
-            if (node.keyCount >= M) {
+            if (node.keyCount >= splitThreshold) {
                 return splitLeaf(node);
             }
 
@@ -80,7 +99,7 @@ public class BTree {
         if (split != null) {
             node.insertAt(childIndex, split.separatorKey, null, split.rightNode);
 
-            if (node.keyCount >= M) {
+            if (node.keyCount >= splitThreshold) {
                 return splitInternalNode(node);
             }
         }
@@ -113,7 +132,7 @@ public class BTree {
         int keyCount = node.keyCount;
         int middle = keyCount / 2;
 
-        Node right = new Node(true);
+        Node right = new Node(true, splitThreshold);
 
         for (int i = middle; i < keyCount; i++) {
             right.keys[i - middle] = node.keys[i];
@@ -143,7 +162,7 @@ public class BTree {
         int rightKeyCount = keyCount - rightStart;
 
         String medianKey = node.keys[middle];
-        Node right = new Node(false);
+        	Node right = new Node(false, splitThreshold);
 
         for (int i = rightStart; i < keyCount; i++) {
             int targetIndex = i - rightStart;
@@ -170,7 +189,7 @@ public class BTree {
      * @param split the split result of the previous root
      */
     private void createNewRoot(SplitResult split) {
-        Node newRoot = new Node(false);
+        Node newRoot = new Node(false, splitThreshold);
 
         newRoot.keys[0] = split.separatorKey;
         newRoot.children[0] = root;

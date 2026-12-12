@@ -22,16 +22,22 @@ final class Node {
 
     // ----------------- Constructor -----------------
 
-    Node(boolean isLeaf) {
+    /**
+     * Creates a leaf or internal node with the specified storage capacity.
+     *
+     * @param isLeaf         whether the node is a leaf
+     * @param splitThreshold the number of keys that triggers a split
+     */
+    Node(boolean isLeaf, int splitThreshold) {
         this.isLeaf = isLeaf;
-        this.keys = new String[BTree.M];
+        this.keys = new String[splitThreshold];
 
         if (isLeaf) {
-            this.values = new String[BTree.M];
+            this.values = new String[splitThreshold];
             this.children = null;
         } else {
             this.values = null;
-            this.children = new Node[BTree.M + 1];
+            this.children = new Node[splitThreshold + 1];
         }
     }
 
@@ -60,7 +66,7 @@ final class Node {
      *
      * @param key the key to insert
      * @return the insertion index
-     * @throws NullPointerException if the key is null
+     * @throws NullPointerException     if the key is null
      * @throws IllegalArgumentException if the node size is invalid
      */
     int findInsertionIndex(String key) {
@@ -68,8 +74,8 @@ final class Node {
             throw new NullPointerException("Erreur: la clé est null.");
         }
 
-        if (keyCount < 0 || keyCount > BTree.M) {
-            throw new IllegalArgumentException("Erreur: keyCount du noeud invalide (" + keyCount + "),ArbreB.M=" + BTree.M);
+        if (keyCount < 0 || keyCount > keys.length) {
+            throw new IllegalArgumentException("Invalid node key count: " + keyCount);
         }
 
         for (int i = 0; i < keyCount; i++) {
@@ -90,7 +96,7 @@ final class Node {
      * @param key      the key to insert
      * @param value    the associated value, used in leaves
      * @param child    the right child, used in internal nodes
-     * @throws NullPointerException if the key is null
+     * @throws NullPointerException     if the key is null
      * @throws IllegalArgumentException if the insertion is invalid
      */
     void insertAt(int position, String key, String value, Node child) {
@@ -115,7 +121,7 @@ final class Node {
      * @param key      the key to insert
      * @param value    the value required for a leaf
      * @param child    the child required for an internal node
-     * @throws NullPointerException if the key is null
+     * @throws NullPointerException     if the key is null
      * @throws IllegalArgumentException if the insertion is invalid
      */
     private void validateInsertion(int position, String key, String value, Node child) {
@@ -128,9 +134,8 @@ final class Node {
                     "Erreur: position " + position + " invalide pour un noeud de keyCount " + keyCount);
         }
 
-        if (keyCount >= BTree.M) {
-            throw new IllegalArgumentException(
-                    "Erreur: le noeud est déjà plein (keyCount=" + keyCount + ",ArbreB.M=" + BTree.M + ")");
+        if (keyCount >= keys.length) {
+            throw new IllegalArgumentException("Node is full.");
         }
 
         if (isLeaf && value == null) {
