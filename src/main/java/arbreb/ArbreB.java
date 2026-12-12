@@ -1,259 +1,248 @@
-/**
- * TP1 - Arbre B (Base de données avancée)
- *
- * Implémentation en mémoire primaire d’un arbre B tel que vu en cours.
- * Ce programme fournit les fonctionnalités principales suivantes :
- *
- *  - Insertion d’une SplitResult (clé, valeur)
- *  - Recherche d’une valeur par sa clé
- *  - Recherche efficace des valeurs appartenant à un intervalle de clés
- *  - Recherche de valeurs par préfixe de clé
- *  - Affichage lisible de la structure de l’arbre
- *
- * La classe ArbreB repose sur une structure interne Noeud qui peut être soit un
- * noeud interne, soit une feuille. Le paramètre M (M >= 2) représente le nombre
- * maximum de clés qu’un noeud peut contenir.
- *
- * Ce travail s’appuie sur les consignes du TP1 (Base de données avancée) et
- * reprend les étapes d’implémentation abordées dans le sujet :
- * méthodes outils, ajout simple, splits (feuilles et nœuds internes),
- * et extensions (recherche par intervalle et préfixe).
- *
- * Auteur   : Erkin Tunc BOYA
- * Version  : 2.0
- * Date     : 27/09/2025
- */
+
 package arbreb;
 
-import java.util.*;
+import java.util.List;
 
+/**
+ * An in-memory tree index supporting insertion, exact search,
+ * range search and normalized prefix search.
+ *
+ * Values are stored in leaves, while internal nodes contain separator keys.
+ *
+ * @author Erkin Tunc BOYA
+ */
 public class ArbreB {
 
-    // M >= 2
-    public static int M = 3; // le nombre de clé max dans un noueud
+    // ----------------- Fields -----------------
+
+    /** Number of keys that triggers a node split. */
+    public static int M = 3;
+
     private Noeud racine;
 
-    // ----------------- Helper Class -----------------
-
-    // classe utile pour le retour de valeur
-    // dans les méthodes où un split est effectué
-    private static final class SplitResult {
-
-        public final String cle;
-        public final Noeud noeud;
-
-        public SplitResult(String c, Noeud n) {
-            this.cle = c;
-            this.noeud = n;
-        }
-
-        public String toString() {
-            return "(" + this.cle + ", " + this.noeud + ")";
-        }
-    }
-
-    // ----------------- Constructor ---------------
+    // ----------------- Constructor -----------------
 
     public ArbreB() {
         this.racine = new Noeud(true);
     }
 
-    // ------------------- Methods --------------------
+    // ----------------- Insertion -----------------
 
     /**
-     * Elle ajoute une association clé, valeur dans un arbre. Elle applique des
-     * splits sur les feuilles et les noeuds internes quand cela est nécessaire.
+     * Inserts a key-value pair or replaces an existing value.
      *
-     * <p>
-     * Elle fait appel à une nouvelle méthode auxiliaire récursive
-     * ajouterRec(Noeud n, String cle, String valeur).
-     * </p>
-     *
-     * @param cle    la clé a ajouter
-     * @param valeur la valeur associée a la clé
-     *
-     * @throws IllegalArgumentException si clé ou valeur est null
+     * @param key   the key to insert
+     * @param value the associated value
+     * @throws NullPointerException if the key or value is null
      */
-    public void ajouter(String cle, String valeur) {
-        // Error handling
-        if (cle == null || valeur == null) {
+    public void ajouter(String key, String value) {
+        if (key == null || value == null) {
             throw new NullPointerException("Erreur: clé ou valeur ne doivent pas être null.");
         }
 
-        // Main logics
-        SplitResult split = ajouterRec(racine, cle, valeur); // si noeud est plein, on split
+        SplitResult split = insertRecursively(racine, key, value);
+
         if (split != null) {
-            Noeud newRoot = new Noeud(false);
-            newRoot.cles[0] = split.cle;
-            newRoot.enfants[0] = racine;
-            newRoot.enfants[1] = split.noeud;
-            newRoot.taille = 1;
-            newRoot.updateRange();
-            racine = newRoot;
+            createNewRoot(split);
         }
     }
 
     /**
-     * Elle ajoute une association clé, valeur dans le sous-arbre dont la racine
-     * est Elle applique des splits sur les feuilles et les noeuds internes
-     * quand cela est nécessaire
+     * Inserts an entry into a subtree.
      *
-     * <p>
-     * si la clé est déjà dans l’arbre, on remplace la valeur associée à la clé
-     * </p>
-     *
-     * @param n      noeud racine du sous-arbre
-     * @param cle    la clé a ajouter
-     * @param valeur la valeur associée a la clé
-     * @return une SplitResult (clé médiane, nouveau noeud droit) si un split a
-     *         eu lieu null sinon
+     * @param node  the current node
+     * @param key   the key to insert or update
+     * @param value the associated value
+     * @return the split result, or null if no split occurs
      */
-    private SplitResult ajouterRec(Noeud n, String cle, String valeur) {
+    private SplitResult insertRecursively(Noeud node, String key, String value) {
+        if (node.estFeuille) {
+            int position = node.positionInsertion(key);
 
-        if (n.estFeuille) {
-            int pos = n.positionInsertion(cle);
-
-            // Remplace la valeur si la clé existe déjà.
-            if (pos < n.taille && n.cles[pos].equals(cle)) {
-                n.valeurs[pos] = valeur;
+            if (keyExistsAt(node, key, position)) {
+                node.valeurs[position] = value;
                 return null;
             }
 
-            n.insererA(pos, cle, valeur, null);
+            node.insererA(position, key, value, null);
 
-            if (n.taille >= M) {
-                return splitFeuille(n, cle, valeur);
+            if (node.taille >= M) {
+                return splitLeaf(node);
             }
 
-            n.updateRange();
+            node.updateRange();
             return null;
         }
 
-        int childIndex = n.positionEnfant(cle);
-        SplitResult splitResult = ajouterRec(n.enfants[childIndex], cle, valeur);
+        int childIndex = node.positionEnfant(key);
+        SplitResult split = insertRecursively(node.enfants[childIndex], key, value);
 
-        if (splitResult != null) {
-            n.insererA(
-                    childIndex,
-                    splitResult.cle,
-                    null,
-                    splitResult.noeud);
+        if (split != null) {
+            node.insererA(childIndex, split.separatorKey, null, split.rightNode);
 
-            if (n.taille >= M) {
-                return splitInterne(
-                        n,
-                        splitResult.cle,
-                        splitResult.noeud);
+            if (node.taille >= M) {
+                return splitInternalNode(node);
             }
         }
 
-        n.updateRange();
+        node.updateRange();
         return null;
     }
 
     /**
-     * Elle applique un split sur une feuille pleine au moment de l’ajout d’une
-     * clé et de sa valeur.
-     * <p>
-     * La méthode retourne une SplitResult contenant la clé médiane à faire
-     * remonter dans le noeud interne “parent” et la nouvelle feuille issus du
-     * split à droite de la valeur médiane.
-     * </p>
-     * On transformera le noeud sur lequel s’applique le split en le noeud à
-     * gauche de la valeur médiane.
+     * Checks whether a candidate insertion position contains the key.
      *
-     * @param n      la feuille pleine à splitter
-     * @param cle    la clé à insérer
-     * @param valeur la valeur à insérer
-     * @return la SplitResult (clé médiane, nouvelle feuille droite)
+     * @param node     the node to inspect
+     * @param key      the key to check
+     * @param position the candidate insertion position
+     * @return true if the key exists at the given position
      */
-    private SplitResult splitFeuille(Noeud n, String cle, String valeur) {
-        int total = n.taille;
-        int mid = total / 2; // position médiane
+    private boolean keyExistsAt(Noeud node, String key, int position) {
+        return position < node.taille && node.cles[position].equals(key);
+    }
 
-        Noeud droit = new Noeud(true);
+    // ----------------- Split Operations -----------------
 
-        // Copier la moitié droite dans 'droit'
-        for (int i = mid; i < total; i++) {
-            droit.cles[i - mid] = n.cles[i];
-            droit.valeurs[i - mid] = n.valeurs[i];
+    /**
+     * Splits a leaf and promotes a copy of the first key of the right leaf.
+     *
+     * @param node the leaf to split
+     * @return the separator and the new right leaf
+     */
+    private SplitResult splitLeaf(Noeud node) {
+        int keyCount = node.taille;
+        int middle = keyCount / 2;
+
+        Noeud right = new Noeud(true);
+
+        for (int i = middle; i < keyCount; i++) {
+            right.cles[i - middle] = node.cles[i];
+            right.valeurs[i - middle] = node.valeurs[i];
         }
-        droit.taille = total - mid;
 
-        // Réduire la taille du noeud gauche
-        n.taille = mid;
+        right.taille = keyCount - middle;
+        node.taille = middle;
 
-        // Mettre à jour les minKey et maxKey
-        n.updateRange();
-        droit.updateRange();
+        node.updateRange();
+        right.updateRange();
 
-        // La clé médiane est la première de la feuille droite
-        return new SplitResult(droit.cles[0], droit);
+        return new SplitResult(right.cles[0], right);
     }
 
     /**
-     * Elle applique un split sur un noeud interne plein au moment de l’ajout
-     * d’une clé et d’un enfant.
+     * Splits an internal node and promotes its median key.
+     * The promoted key is excluded from both resulting nodes.
      *
-     * @param n      le noeud interne plein à splitter
-     * @param cle    la clé à insérer
-     * @param enfant l'enfant à insérer
-     * @return la SplitResult (clé médiane, nouveau noeud droit)
+     * @param node the internal node to split
+     * @return the median key and the new right node
      */
-    private SplitResult splitInterne(Noeud n, String cle, Noeud enfant) {
+    private SplitResult splitInternalNode(Noeud node) {
+        int keyCount = node.taille;
+        int middle = keyCount / 2;
+        int rightStart = middle + 1;
+        int rightKeyCount = keyCount - rightStart;
 
-        // position médiane dans le noeud avec un élément en plus
-        int total = n.taille;
-        int posMed = total / 2;
+        String medianKey = node.cles[middle];
+        Noeud right = new Noeud(false);
 
-        // la clé médiane est celle qui va remonter au parent
-        String cleMediane = n.cles[posMed];
+        for (int i = rightStart; i < keyCount; i++) {
+            int targetIndex = i - rightStart;
 
-        // création du noeud droit
-        Noeud droit = new Noeud(false);
-
-        // copie de la partie droite du noeud (clés et enfants après la médiane)
-        for (int i = posMed + 1; i < total; i++) {
-            droit.cles[i - (posMed + 1)] = n.cles[i];
-            droit.enfants[i - (posMed + 1)] = n.enfants[i];
+            right.cles[targetIndex] = node.cles[i];
+            right.enfants[targetIndex] = node.enfants[i];
         }
-        // copier le dernier enfant
-        droit.enfants[total - (posMed + 1)] = n.enfants[total];
-        droit.taille = total - posMed - 1;
 
-        // réduction du noeud gauche : il ne garde que les clés avant la médiane
-        n.taille = posMed;
+        // An internal node has one more child than key.
+        right.enfants[rightKeyCount] = node.enfants[keyCount];
 
-        // Mettre à jour les minKey et maxKey
-        n.updateRange();
-        droit.updateRange();
+        right.taille = rightKeyCount;
+        node.taille = middle;
 
-        // retourner la clé médiane et le noeud droit
-        return new SplitResult(cleMediane, droit);
+        node.updateRange();
+        right.updateRange();
+
+        return new SplitResult(medianKey, right);
     }
 
-    public String recherche(String cle) {
-        return BTreeSearch.exact(racine, cle);
+    /**
+     * Creates a new root after the previous root splits.
+     *
+     * @param split the split result of the previous root
+     */
+    private void createNewRoot(SplitResult split) {
+        Noeud newRoot = new Noeud(false);
+
+        newRoot.cles[0] = split.separatorKey;
+        newRoot.enfants[0] = racine;
+        newRoot.enfants[1] = split.rightNode;
+        newRoot.taille = 1;
+        newRoot.updateRange();
+
+        racine = newRoot;
     }
 
+    // ----------------- Search Operations -----------------
+
+    /**
+     * Searches for an exact key.
+     *
+     * @param key the key to search for
+     * @return the associated value, or null if absent
+     */
+    public String recherche(String key) {
+        return BTreeSearch.exact(racine, key);
+    }
+
+    /**
+     * Searches within an inclusive key range.
+     *
+     * @param min the lower boundary
+     * @param max the upper boundary
+     * @return matching values ordered by key
+     */
     public List<String> rechercheIntervalle(String min, String max) {
         return BTreeSearch.range(racine, min, max);
     }
 
+    /**
+     * Searches for a prefix, ignoring case and accents.
+     *
+     * @param prefix the prefix to search for
+     * @return matching entries formatted as "key -> value"
+     */
     public List<String> recherchePrefixe(String prefix) {
         return BTreeSearch.prefix(racine, prefix);
     }
+
+    // ----------------- Display -----------------
 
     public void prettyPrint() {
         BTreePrinter.print(racine);
     }
 
-    // ---------------- To String ----------------------------
-
+    @Override
     public String toString() {
-        StringBuffer b = new StringBuffer();
-        b.append(this.racine);
-        return b.toString();
+        return String.valueOf(racine);
     }
 
+    // ----------------- Helper Class -----------------
+
+    /**
+     * Holds the separator key and the right node produced by a split.
+     */
+    private static final class SplitResult {
+
+        private final String separatorKey;
+        private final Noeud rightNode;
+
+        private SplitResult(String separatorKey, Noeud rightNode) {
+            this.separatorKey = separatorKey;
+            this.rightNode = rightNode;
+        }
+
+        @Override
+        public String toString() {
+            return "(" + separatorKey + ", " + rightNode + ")";
+        }
+    }
 }
