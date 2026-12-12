@@ -1,96 +1,94 @@
+
 package arbreb;
 
-// regression test
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
 
-public class ArbreBInsertionTest {
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+class ArbreBInsertionTest {
+
+    private ArbreB tree;
+
+    // ---------------- Setup  --------------
+
+    @BeforeEach
+    void setUp() {
+        tree = new ArbreB();
+    }
+
+    // ----------------- Tests ---------------
 
     @Test
-    public void simpleInsertionTest() {
-        ArbreB arbreb = new ArbreB();
+    @DisplayName("Inserted key returns its associated value")
+    void shouldFindInsertedKey() {
+        String key = "Paris";
+        String value = "76";
 
-        String cle = "Paris";
-        String valeur = "76";
+        tree.ajouter(key, value);
 
-        arbreb.ajouter(cle, valeur);
-        assertEquals(valeur, arbreb.recherche(cle));
-
+        assertEquals(value, tree.recherche(key));
     }
 
     @Test
-    public void missingKeyTest() {
-        ArbreB arbreb = new ArbreB();
+    @DisplayName("Missing key returns null")
+    void shouldReturnNullForMissingKey() {
+        tree.ajouter("Paris", "76");
 
-        arbreb.ajouter("Paris", "76");
-
-        assertNull(arbreb.recherche("Lyon"));
+        assertNull(tree.recherche("Lyon"));
     }
 
     @Test
-    // Modified for every single M
-    public void leafSplitTest() {
-        ArbreB arbreb = new ArbreB();
-
-        // Adding M keys and values
+    @DisplayName("All inserted keys remain searchable after a leaf split")
+    void shouldPreserveKeysAfterLeafSplit() {
         for (int i = 0; i < ArbreB.M; i++) {
-            String cle = "Key" + i;
-            String valeur = "Value" + i;
-
-            arbreb.ajouter(cle, valeur);
+            tree.ajouter("Key" + i, "Value" + i);
         }
 
-        // Searching and comparing, testing values
         for (int i = 0; i < ArbreB.M; i++) {
-            String cle = "Key" + i;
-            String valeurAttendue = "Value" + i;
-
-            assertEquals(valeurAttendue, arbreb.recherche(cle));
+            assertEquals("Value" + i, tree.recherche("Key" + i));
         }
     }
 
     @Test
-    public void multipleInsertionsTest() {
-        ArbreB arbreb = new ArbreB();
+    @DisplayName("Multiple inserted keys return their associated values")
+    void shouldFindMultipleInsertedKeys() {
+        tree.ajouter("Lyon", "69");
+        tree.ajouter("Paris", "75");
 
-        arbreb.ajouter("Lyon", "69");
-        arbreb.ajouter("Paris", "75");
-
-        assertEquals("69", arbreb.recherche("Lyon"));
-        assertEquals("75", arbreb.recherche("Paris"));
+        assertEquals("69", tree.recherche("Lyon"));
+        assertEquals("75", tree.recherche("Paris"));
     }
 
     @Test
-    public void unsortedInsertionsTest() {
-        ArbreB arbreb = new ArbreB();
+    @DisplayName("Keys remain searchable when inserted in unsorted order")
+    void shouldSupportUnsortedInsertions() {
+        tree.ajouter("Paris", "75");
+        tree.ajouter("Bordeaux", "33");
+        tree.ajouter("Lyon", "69");
+        tree.ajouter("Marseille", "13");
+        tree.ajouter("Amiens", "80");
 
-        arbreb.ajouter("Paris", "75");
-        arbreb.ajouter("Bordeaux", "33");
-        arbreb.ajouter("Lyon", "69");
-        arbreb.ajouter("Marseille", "13");
-        arbreb.ajouter("Amiens", "80");
-
-        assertEquals("75", arbreb.recherche("Paris"));
-        assertEquals("33", arbreb.recherche("Bordeaux"));
-        assertEquals("69", arbreb.recherche("Lyon"));
-        assertEquals("13", arbreb.recherche("Marseille"));
-        assertEquals("80", arbreb.recherche("Amiens"));
+        assertEquals("75", tree.recherche("Paris"));
+        assertEquals("33", tree.recherche("Bordeaux"));
+        assertEquals("69", tree.recherche("Lyon"));
+        assertEquals("13", tree.recherche("Marseille"));
+        assertEquals("80", tree.recherche("Amiens"));
     }
 
     @Test
-    public void internalNodeSplitTest() {
-        ArbreB arbreb = new ArbreB();
-
+    @DisplayName("All inserted keys remain searchable after an internal node split")
+    void shouldPreserveKeysAfterInternalSplit() {
         assertEquals(3, ArbreB.M);
 
         for (int i = 0; i < 5; i++) {
-            arbreb.ajouter("Key" + i, "Value" + i);
+            tree.ajouter("Key" + i, "Value" + i);
         }
 
         for (int i = 0; i < 5; i++) {
-            assertEquals(
-                    "Value" + i,
-                    arbreb.recherche("Key" + i));
+            assertEquals("Value" + i, tree.recherche("Key" + i));
         }
     }
 }
