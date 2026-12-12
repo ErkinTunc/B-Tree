@@ -40,9 +40,7 @@ class ArbreBSearchTest {
 
         List<String> result = tree.rechercheIntervalle("Lyon", "Paris");
 
-        assertEquals(2, result.size());
-        assertTrue(result.contains("69"));
-        assertTrue(result.contains("75"));
+        verifyUnorderedMatches(List.of("69", "75"), result);
     }
 
     @Test
@@ -100,12 +98,9 @@ class ArbreBSearchTest {
         tree.ajouter("Bordeaux", "33");
 
         List<String> result = tree.recherchePrefixe("é");
+        List<String> expected = List.of("Évry -> 91", "Evreux -> 27", "evian -> 74", "Écully -> 69");
 
-        assertEquals(4, result.size());
-        assertTrue(result.contains("Évry -> 91"));
-        assertTrue(result.contains("Evreux -> 27"));
-        assertTrue(result.contains("evian -> 74"));
-        assertTrue(result.contains("Écully -> 69"));
+        verifyUnorderedMatches(expected, result);
     }
 
     @Test
@@ -120,4 +115,20 @@ class ArbreBSearchTest {
         assertTrue(result.isEmpty());
     }
 
+    // ----------------- Helper Methods -----------------
+
+    /**
+     * Verifies that the result contains all expected distinct
+     * elements without requiring a specific order.
+     *
+     * @param expected the expected elements, without duplicates
+     * @param actual   the actual search results
+     */
+    private void verifyUnorderedMatches(List<String> expected, List<String> actual) {
+        assertEquals(expected.size(), actual.size());
+
+        for (String value : expected) {
+            assertTrue(actual.contains(value), "Missing result: " + value);
+        }
+    }
 }

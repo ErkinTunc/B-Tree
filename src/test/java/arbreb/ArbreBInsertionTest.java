@@ -73,9 +73,7 @@ class ArbreBInsertionTest {
             tree.ajouter("Key" + i, "Value" + i);
         }
 
-        for (int i = 0; i < 10; i++) {
-            assertEquals("Value" + i, tree.recherche("Key" + i));
-        }
+        verifySequentialEntries(10);
     }
 
     // ----------------- Split Tests -----------------
@@ -83,13 +81,9 @@ class ArbreBInsertionTest {
     @Test
     @DisplayName("All inserted keys remain searchable after a leaf split")
     void shouldPreserveKeysAfterLeafSplit() {
-        for (int i = 0; i < ArbreB.M; i++) {
-            tree.ajouter("Key" + i, "Value" + i);
-        }
+        insertSequentialEntries(ArbreB.M);
 
-        for (int i = 0; i < ArbreB.M; i++) {
-            assertEquals("Value" + i, tree.recherche("Key" + i));
-        }
+        verifySequentialEntries(ArbreB.M);
     }
 
     @Test
@@ -97,13 +91,9 @@ class ArbreBInsertionTest {
     void shouldPreserveKeysAfterInternalSplit() {
         assertEquals(3, ArbreB.M);
 
-        for (int i = 0; i < 5; i++) {
-            tree.ajouter("Key" + i, "Value" + i);
-        }
+        insertSequentialEntries(5);
 
-        for (int i = 0; i < 5; i++) {
-            assertEquals("Value" + i, tree.recherche("Key" + i));
-        }
+        verifySequentialEntries(5);
     }
 
     @Test
@@ -118,5 +108,29 @@ class ArbreBInsertionTest {
         assertNull(tree.recherche("A"));
         assertNull(tree.recherche("D"));
         assertNull(tree.recherche("Z"));
+    }
+
+    // ----------------- Helper Methods -----------------
+
+    /**
+     * Inserts indexed key-value pairs in ascending index order.
+     *
+     * @param count the number of entries to insert
+     */
+    private void insertSequentialEntries(int count) {
+        for (int i = 0; i < count; i++) {
+            tree.ajouter("Key" + i, "Value" + i);
+        }
+    }
+
+    /**
+     * Verifies that every indexed key returns its associated value.
+     *
+     * @param count the number of entries to verify
+     */
+    private void verifySequentialEntries(int count) {
+        for (int i = 0; i < count; i++) {
+            assertEquals("Value" + i, tree.recherche("Key" + i));
+        }
     }
 }

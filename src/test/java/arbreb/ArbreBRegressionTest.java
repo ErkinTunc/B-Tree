@@ -28,11 +28,7 @@ class ArbreBRegressionTest {
         tree.ajouter("Paris", "75");
         tree.ajouter("Paris", "75000");
 
-        assertEquals("75000", tree.recherche("Paris"));
-
-        assertEquals(
-                List.of("75000"),
-                tree.rechercheIntervalle("Paris", "Paris"));
+        verifySingleEntry("Paris", "75000");
     }
 
     @Test
@@ -46,10 +42,7 @@ class ArbreBRegressionTest {
 
         tree.ajouter("C", "30");
 
-        assertEquals("30", tree.recherche("C"));
-        assertEquals(
-                List.of("30"),
-                tree.rechercheIntervalle("C", "C"));
+        verifySingleEntry("C", "30");
     }
 
     // ----------------- Range Metadata Tests -----------------
@@ -65,28 +58,33 @@ class ArbreBRegressionTest {
         // Insert a new minimum without triggering a child split.
         tree.ajouter("A", "1");
 
-        assertEquals("1", tree.recherche("A"));
-
-        assertEquals(
-                List.of("1"),
-                tree.rechercheIntervalle("A", "A"));
+        verifySingleEntry("A", "1");
     }
 
     @Test
-    @DisplayName("Range search finds a new maximum after insertion without a split")
+    @DisplayName("Range search finds a new maximum after insertion")
     void shouldUpdateMaximumMetadataAfterInsertion() {
         tree.ajouter("D", "4");
         tree.ajouter("C", "3");
         tree.ajouter("B", "2");
         tree.ajouter("A", "1");
 
-        // Insert a new maximum without triggering a child split.
         tree.ajouter("E", "5");
 
-        assertEquals("5", tree.recherche("E"));
-        assertEquals(
-                List.of("5"),
-                tree.rechercheIntervalle("E", "E"));
+        verifySingleEntry("E", "5");
     }
 
+    // ----------------- Helper Methods -----------------
+
+    /**
+     * Verifies that a key has the expected value and exactly
+     * one logical entry in a single-key range search.
+     *
+     * @param key           the key to search for
+     * @param expectedValue the expected associated value
+     */
+    private void verifySingleEntry(String key, String expectedValue) {
+        assertEquals(expectedValue, tree.recherche(key));
+        assertEquals(List.of(expectedValue), tree.rechercheIntervalle(key, key));
+    }
 }
