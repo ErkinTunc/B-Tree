@@ -1,14 +1,23 @@
+
 package arbreb;
 
 /**
- * Prints a readable ASCII representation of the B-tree.
+ * Prints an ASCII representation of the tree structure.
  */
 final class BTreePrinter {
 
+    // ----------------- Constructor -----------------
+
     private BTreePrinter() {
-        // Utility class
     }
 
+    // ----------------- Tree Printing -----------------
+
+    /**
+     * Prints the tree starting from its root.
+     *
+     * @param root the root node
+     */
     static void print(Noeud root) {
         if (root == null) {
             System.out.println("[empty tree]");
@@ -18,50 +27,62 @@ final class BTreePrinter {
         System.out.println("ROOT " + formatNode(root));
 
         if (!root.estFeuille) {
-            for (int i = 0; i <= root.taille; i++) {
-                boolean last = i == root.taille;
-                printRecursive(root.enfants[i], "", last);
-            }
+            printChildren(root, "");
         }
     }
 
-    private static void printRecursive(
-            Noeud node,
-            String prefix,
-            boolean isTail) {
+    /**
+     * Recursively prints a subtree with its ASCII connectors.
+     *
+     * @param node        the current node
+     * @param prefix      the indentation inherited from the parent
+     * @param isLastChild whether the node is its parent's last child
+     */
+    private static void printSubtree(Noeud node, String prefix, boolean isLastChild) {
+        String connector = isLastChild ? "\\-- " : "|-- ";
 
-        String connector = isTail ? "\\-- " : "|-- ";
-
-        System.out.println(
-                prefix
-                        + connector
-                        + formatNode(node));
+        System.out.println(prefix + connector + formatNode(node));
 
         if (node.estFeuille) {
             return;
         }
 
-        String childPrefix =
-                prefix + (isTail ? "    " : "|   ");
+        String childPrefix = prefix + (isLastChild ? "    " : "|   ");
+        printChildren(node, childPrefix);
+    }
 
+    /**
+     * Prints the children of an internal node from left to right.
+     *
+     * @param node   the parent node
+     * @param prefix the indentation for its children
+     */
+    private static void printChildren(Noeud node, String prefix) {
         for (int i = 0; i <= node.taille; i++) {
-            boolean last = i == node.taille;
-
-            printRecursive(
-                    node.enfants[i],
-                    childPrefix,
-                    last);
+            boolean isLastChild = i == node.taille;
+            printSubtree(node.enfants[i], prefix, isLastChild);
         }
     }
 
-    private static String formatNode(Noeud node) {
-        String type = node.estFeuille
-                ? "LEAF "
-                : "NODE ";
+    // ----------------- Node Formatting -----------------
 
+    /**
+     * Formats a node with its type and active keys.
+     *
+     * @param node the node to format
+     * @return the formatted node
+     */
+    private static String formatNode(Noeud node) {
+        String type = node.estFeuille ? "LEAF " : "NODE ";
         return type + formatKeys(node);
     }
 
+    /**
+     * Formats the active keys as a comma-separated list.
+     *
+     * @param node the node containing the keys
+     * @return the formatted key list
+     */
     private static String formatKeys(Noeud node) {
         StringBuilder result = new StringBuilder("[");
 
