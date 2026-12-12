@@ -1,11 +1,9 @@
 
 package btree;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
-import btree.BTree;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,27 +14,27 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class BTreeRandomizedTest {
 
+    // ----------------- Constants -----------------
+
     private static final long SEED = 42L;
     private static final int OPERATION_COUNT = 10_000;
     private static final int MIN_KEY = 1_000;
     private static final int MAX_KEY = 1_999;
 
+    // ----------------- Fields -----------------
+
     private BTree tree;
     private TreeMap<String, String> reference;
 
-    // ----------------- Setup -----------------
-
-    @BeforeEach
-    void setUp() {
-        tree = new BTree();
-        reference = new TreeMap<>();
-    }
-
     // ----------------- Randomized Tests -----------------
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(ints = {3, 4, 5, 16, 128})
     @DisplayName("Tree matches TreeMap across 10,000 seeded randomized operations")
-    void shouldMatchTreeMapAcrossRandomizedOperations() {
+    void shouldMatchTreeMapAcrossRandomizedOperations(int splitThreshold) {
+        tree = new BTree(splitThreshold);
+        reference = new TreeMap<>();
+
         Random random = new Random(SEED);
 
         for (int i = 0; i < OPERATION_COUNT; i++) {
@@ -44,7 +42,7 @@ class BTreeRandomizedTest {
             int first = random.nextInt(MIN_KEY, MAX_KEY + 1);
 
             String key = "Key" + first;
-            String message = "Seed: " + SEED + ", operation: " + i;
+            String message = "Threshold: " + splitThreshold + ", seed: " + SEED + ", operation: " + i;
 
             if (operation < 2) {
                 insertAndVerify(key, "Value" + i, message);
@@ -89,8 +87,7 @@ class BTreeRandomizedTest {
     }
 
     /**
-     * Compares range search results against the reference TreeMap.
-     * Both boundaries are inclusive, regardless of their initial order.
+     * Compares inclusive range search results against the reference TreeMap.
      *
      * @param first   the first range boundary
      * @param second  the second range boundary
@@ -115,5 +112,4 @@ class BTreeRandomizedTest {
             verifyExactSearch(key, key);
         }
     }
-
 }
