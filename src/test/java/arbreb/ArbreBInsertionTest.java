@@ -66,6 +66,18 @@ class ArbreBInsertionTest {
         assertEquals("80", tree.recherche("Amiens"));
     }
 
+    @Test
+    @DisplayName("Keys remain searchable when inserted in descending order")
+    void shouldSupportDescendingInsertions() {
+        for (int i = 9; i >= 0; i--) {
+            tree.ajouter("Key" + i, "Value" + i);
+        }
+
+        for (int i = 0; i < 10; i++) {
+            assertEquals("Value" + i, tree.recherche("Key" + i));
+        }
+    }
+
     // ----------------- Split Tests -----------------
 
     @Test
@@ -92,5 +104,19 @@ class ArbreBInsertionTest {
         for (int i = 0; i < 5; i++) {
             assertEquals("Value" + i, tree.recherche("Key" + i));
         }
+    }
+
+    @Test
+    @DisplayName("Missing keys return null after node splits")
+    void shouldReturnNullForMissingKeysAfterSplits() {
+        tree.ajouter("B", "2");
+        tree.ajouter("C", "3");
+        tree.ajouter("E", "5");
+        tree.ajouter("G", "7");
+        tree.ajouter("I", "9");
+
+        assertNull(tree.recherche("A"));
+        assertNull(tree.recherche("D"));
+        assertNull(tree.recherche("Z"));
     }
 }
