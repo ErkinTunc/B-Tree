@@ -1,172 +1,136 @@
+
 # Architecture
 
-This document describes the **current architecture** of the in-memory B-Tree implementation.
+The index is implemented as a balanced, in-memory tree.
+Values are stored in leaves, while internal nodes contain
+separator keys and child references.
 
-The goal of the refactoring is to keep the public API small while separating tree coordination, node behavior, search logic, normalization, visualization, and demo code.
-
-## Project Structure
+## Project structure
 
 ```text
 src/
-├── main/
-│   └── java/
-│       ├── app/
-│       │   ├── Main.java
-│       │   └── BTreeDemo.java
-│       └── arbreb/
-│           ├── ArbreB.java
-│           ├── Noeud.java
-│           ├── BTreeSearch.java
-│           ├── BTreePrinter.java
-│           └── KeyNormalizer.java
-└── test/
-    └── java/
-        └── arbreb/
-            ├── ArbreBInsertionTest.java
-            ├── ArbreBRegressionTest.java
-            └── ArbreBSearchTest.java
+├── main/java/
+│   ├── app/
+│   │   ├── Main.java
+│   │   └── BTreeDemo.java
+│   └── btree/
+│       ├── BTree.java
+│       ├── Node.java
+│       ├── BTreeSearch.java
+│       ├── BTreePrinter.java
+│       └── KeyNormalizer.java
+└── test/java/
+    └── btree/
 ```
 
-## Component Responsibilities
+## Component responsibilities
 
-### `ArbreB`
+| Component | Responsibility |
+| :--- | :--- |
+| `BTree` | Public API, insertion, split propagation and root management |
+| `Node` | Key storage, child routing, local insertion and range metadata |
+| `BTreeSearch` | Exact, range and prefix traversal |
+| `KeyNormalizer` | Case and accent normalization |
+| `BTreePrinter` | ASCII tree visualization |
+| `BTreeDemo` | Dataset loading and demonstration scenarios |
+| `Main` | Application entry point |
 
-`ArbreB` is the main public entry point of the index.
+Application code accesses the index through `BTree`.
+The internal node representation remains package-private.
 
-Responsibilities:
+## Public API
 
-- owns the root node
-- coordinates insertion
-- propagates node splits
-- handles root replacement after a split
-- exposes the public search API
-- delegates search and visualization work to focused components
+```java
+BTree tree = new BTree(16);
 
-`SplitResult` remains a private helper inside `ArbreB` because it is only used while propagating splits during insertion.
+tree.insert("Paris", "75");
+tree.insert("Lyon", "69");
+tree.insert("Évreux", "27");
 
-### `Noeud`
+tree.search("Paris");
+tree.searchIntervalle("Lyon", "Paris");
+tree.prefixSearch("ev");
 
-`Noeud` represents both leaf and internal nodes.
-
-Responsibilities:
-
-- stores keys
-- stores values in leaf nodes
-- stores child references in internal nodes
-- tracks node size
-- routes a key to the correct child
-- finds leaf insertion positions
-- performs local key/child shifting and insertion
-- maintains `minKey` / `maxKey` subtree metadata
-
-Keeping these operations close to the node reduces low-level array manipulation inside `ArbreB`.
-
-### `BTreeSearch`
-
-`BTreeSearch` contains read-only traversal logic.
-
-Supported operations:
-
-- exact search
-- range search
-- prefix search
-
-Exact search follows separator routing through internal nodes.
-
-Range search uses `minKey` / `maxKey` metadata to prune subtrees that cannot contain matching keys.
-
-Prefix search normalizes keys before comparison and currently avoids range pruning because normalized ordering may differ from the original tree ordering.
-
-### `KeyNormalizer`
-
-`KeyNormalizer` centralizes prefix-search normalization.
-
-It converts strings to lowercase and removes accents before prefix comparison while preserving the original keys stored in the tree.
-
-### `BTreePrinter`
-
-`BTreePrinter` provides a terminal-safe ASCII representation of the tree.
-
-It is intentionally separate from the indexing algorithm so visualization does not become part of insertion or search logic.
-
-### `BTreeDemo`
-
-`BTreeDemo` demonstrates the public API without accessing internal tree structures.
-
-It provides:
-
-- a small insertion/split demo
-- a real dataset demo using `data/communes.txt`
-- exact-search examples
-- prefix-search examples
-
-The demo layer is separate from the JUnit test suite.
-
-### `Main`
-
-`Main` is the application entry point.
-
-It selects the requested demo and delegates execution to `BTreeDemo`.
-
-## Dependency Overview
-
-![B-Tree class diagram](imgs/btree-class-diagram.png)
-
-The important boundary is that application code talks to `ArbreB`; internal node representation remains inside the `arbreb` package.
-
-## Insertion Flow
-
-![B-Tree insertion flow](imgs/btree-insertion-flow.png)
-
-When the root splits, `ArbreB` creates a new root and attaches the previous root and the new right node as children.
-
-## Search Flow
-
-![B-Tree search flow](imgs/btree-search-flow.png)
-
-This keeps traversal logic out of the insertion coordinator while preserving a small public API.
-## Testing Boundary
-
-The automated test suite is separated by behavior:
-
-```text
-ArbreBInsertionTest
-├── insertion
-├── leaf split
-├── internal split
-└── insertion order
-
-ArbreBSearchTest
-├── exact search
-├── range search
-└── prefix search
-
-ArbreBRegressionTest
-├── duplicate-key replacement
-└── stale range-metadata regression
+tree.prettyPrint();
 ```
 
-The project follows regression-first refactoring: behavior is protected by tests before internal responsibilities are moved.
+Inserting an existing key replaces its associated value.
 
-## Current Design Constraints
+## Node configuration
 
-The current architecture intentionally remains small.
+Each tree owns an immutable split threshold, supplied
+through its constructor.
 
-- storage is in memory
-- keys and values are `String`
-- node capacity is currently controlled by `ArbreB.M`
-- child references are direct Java object references
-- prefix search does not use normalized-order pruning
-- persistence and page-based storage are not implemented yet
+```java
+BTree smallTree = new BTree(3);
+BTree largeTree = new BTree(128);
+```
 
-These are tracked as future milestones rather than presented as completed features.
+- Default split threshold: `3`
+- Minimum accepted threshold: `3`
+- A node splits when its key count reaches the threshold.
+- After insertion completes, a node holds at most
+  `splitThreshold - 1` active keys.
 
-## Architectural Direction
+Different tree configurations can coexist without shared
+mutable configuration.
 
-The current refactoring establishes a clean in-memory foundation before adding larger storage-engine concepts.
+## Insertion
 
-![Architectural Direction](imgs/architectural_direction.png)
+Insertion descends through internal nodes until it reaches
+the appropriate leaf.
 
-The design priority is:
+1. Find the insertion position.
+2. Replace the value if the key already exists.
+3. Otherwise, insert the new key-value pair.
+4. Split the node if the threshold is reached.
+5. Propagate the split towards the root.
 
-**Correctness | Separation of concerns | Measurable performance | Persistence**
+A leaf split copies the first key of the right leaf into
+its parent as a separator.
+
+An internal split promotes the median key.
+
+If the root splits, a new root is created, increasing
+the tree height by one.
+
+Subtree range metadata is maintained during insertion
+and splitting.
+
+## Search
+
+| Operation | Strategy |
+| :--- | :--- |
+| Exact | Follow separator keys to the appropriate leaf |
+| Range | Traverse matching subtrees using `minKey` and `maxKey` |
+| Prefix | Visit leaves and compare normalized keys |
+
+Range queries include both boundaries and return values
+ordered by their original keys.
+
+Prefix search ignores case and accents without modifying
+stored keys.
+
+Normalized ordering may differ from the original key
+ordering. Prefix search therefore avoids subtree pruning
+to prevent missing valid matches.
+
+## Current limitations
+
+- Keys and values are stored as `String`.
+- Node storage uses fixed-size arrays.
+- Nodes are connected through Java object references.
+- Leaf-to-leaf links are not implemented.
+- Prefix search visits all leaves.
+- Disk persistence and page-based storage are not implemented.
+- Thread safety is not guaranteed.
+
+The implementation has B+ tree-like characteristics,
+including leaf-only values and internal separator keys,
+but does not yet support linked-leaf range scans.
+
+## Further reading
+
+- [Design decisions](design-decisions.md)
+- [Testing strategy](testing.md)
+- [Roadmap](roadmap.md)
