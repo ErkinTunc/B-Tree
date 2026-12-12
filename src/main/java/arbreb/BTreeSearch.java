@@ -53,7 +53,7 @@ final class BTreeSearch {
             return null;
         }
 
-        int pos = n.positionEnfant(cle);
+        int pos = n.findChildIndex(cle);
         return rechercheRec(n.enfants[pos], cle);
     }
 

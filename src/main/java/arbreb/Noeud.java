@@ -1,22 +1,32 @@
+
 package arbreb;
 
+/**
+ * Represents a leaf or an internal node of the tree.
+ * Leaves store key-value pairs, while internal nodes store
+ * separator keys and child references.
+ */
 final class Noeud {
+
+    // ----------------- Fields -----------------
 
     final boolean estFeuille;
     final String[] cles;
     final String[] valeurs;
     final Noeud[] enfants;
+
     int taille = 0;
 
     String minKey;
     String maxKey;
 
-    // ----------------- Constructor ---------------
+    // ----------------- Constructor -----------------
 
-    Noeud(boolean feuille) {
-        this.estFeuille = feuille;
+    Noeud(boolean isLeaf) {
+        this.estFeuille = isLeaf;
         this.cles = new String[ArbreB.M];
-        if (estFeuille) {
+
+        if (isLeaf) {
             this.valeurs = new String[ArbreB.M];
             this.enfants = null;
         } else {
@@ -25,14 +35,18 @@ final class Noeud {
         }
     }
 
-    // ------------------- Methods --------------------
+    // ----------------- Key Positioning -----------------
 
     /**
-     * Retourne l'enfant à parcourir pour une clé.
+     * Finds the child responsible for the given key.
+     * Equal separator keys are routed to the right child.
+     *
+     * @param key the key to search for
+     * @return the child index
      */
-    int positionEnfant(String cle) {
+    int findChildIndex(String key) {
         for (int i = 0; i < taille; i++) {
-            if (cle.compareTo(cles[i]) < 0) {
+            if (key.compareTo(cles[i]) < 0) {
                 return i;
             }
         }
@@ -41,188 +55,164 @@ final class Noeud {
     }
 
     /**
-     * Retourne la position d'insertion d'une clé dans une feuille.
-     * Si la clé existe déjà, retourne sa position.
+     * Finds the first position containing a key greater than or equal
+     * to the given key, or the end of the node if none exists.
      *
-     * @param cle la clé à insérer
-     * @return la position d'insertion
-     * @throws NullPointerException     si le noeud ou la clé est null
-     * @throws IllegalArgumentException si la taille du noeud est invalide
+     * @param key the key to insert
+     * @return the insertion index
+     * @throws NullPointerException if the key is null
+     * @throws IllegalArgumentException if the node size is invalid
      */
-    int positionInsertion(String cle) {
-
-        if (cle == null) {
+    int findInsertionIndex(String key) {
+        if (key == null) {
             throw new NullPointerException("Erreur: la clé est null.");
         }
 
-        if (this.taille < 0 || this.taille > ArbreB.M) {
-            throw new IllegalArgumentException(
-                    "Erreur: taille du noeud invalide (" + this.taille + "),ArbreB.M=" + ArbreB.M);
+        if (taille < 0 || taille > ArbreB.M) {
+            throw new IllegalArgumentException("Erreur: taille du noeud invalide (" + taille + "),ArbreB.M=" + ArbreB.M);
         }
 
-        for (int i = 0; i < this.taille; i++) {
-            int cmp = cle.compareTo(this.cles[i]);
-
-            if (cmp <= 0) {
+        for (int i = 0; i < taille; i++) {
+            if (key.compareTo(cles[i]) <= 0) {
                 return i;
             }
         }
 
-        return this.taille;
+        return taille;
+    }
+
+    // ----------------- Insertion -----------------
+
+    /**
+     * Inserts a key and its associated value or right child.
+     *
+     * @param position the insertion position
+     * @param key      the key to insert
+     * @param value    the associated value, used in leaves
+     * @param child    the right child, used in internal nodes
+     * @throws NullPointerException if the key is null
+     * @throws IllegalArgumentException if the insertion is invalid
+     */
+    void insertAt(int position, String key, String value, Noeud child) {
+        validateInsertion(position, key, value, child);
+        shiftRight(position);
+
+        cles[position] = key;
+
+        if (estFeuille) {
+            valeurs[position] = value;
+        } else {
+            enfants[position + 1] = child;
+        }
+
+        taille++;
     }
 
     /**
-     * Elle insère, dans une feuille, une clé et une valeur à une position
-     * donnée et dans
-     * <p>
-     * un noeud interne , insère une clé à une position donnée et un enfant à sa
-     * droite.
-     * </p>
+     * Validates insertion arguments and available node capacity.
      *
-     * @param n      le noeud dans lequel on insère
-     * @param pos    la position dans le noeud où insérer
-     * @param cle    la clé à insérer
-     * @param valeur la valeur à insérer (null si n n'est pas une feuille)
-     * @param enfant l'enfant à insérer (null si n est une feuille)
-     *
-     * @throws NullPointerException     si noeud ou clé est null
-     * @throws IllegalArgumentException si la position est invalide ou si le
-     *                                  noeud est plein, ou si valeur/enfant est
-     *                                  null dans un contexte
-     *                                  inapproprié
+     * @param position the insertion position
+     * @param key      the key to insert
+     * @param value    the value required for a leaf
+     * @param child    the child required for an internal node
+     * @throws NullPointerException if the key is null
+     * @throws IllegalArgumentException if the insertion is invalid
      */
-    void insererA(int pos, String cle, String valeur, Noeud enfant) {
-
-        // Error handling
-
-        if (cle == null) {
+    private void validateInsertion(int position, String key, String value, Noeud child) {
+        if (key == null) {
             throw new NullPointerException("Erreur: clé est null.");
         }
-        if (pos < 0 || pos > this.taille) {
+
+        if (position < 0 || position > taille) {
             throw new IllegalArgumentException(
-                    "Erreur: position " + pos + " invalide pour un noeud de taille " + this.taille);
-        }
-        if (this.taille >= ArbreB.M) {
-            throw new IllegalArgumentException(
-                    "Erreur: le noeud est déjà plein (taille=" + this.taille + ",ArbreB.M=" + ArbreB.M + ")");
+                    "Erreur: position " + position + " invalide pour un noeud de taille " + taille);
         }
 
-        // Vérification cohérence feuille/interne
-        if (this.estFeuille && valeur == null) {
+        if (taille >= ArbreB.M) {
+            throw new IllegalArgumentException(
+                    "Erreur: le noeud est déjà plein (taille=" + taille + ",ArbreB.M=" + ArbreB.M + ")");
+        }
+
+        if (estFeuille && value == null) {
             throw new IllegalArgumentException("Erreur: valeur ne peut pas être null dans une feuille.");
         }
-        if (!this.estFeuille && enfant == null) {
+
+        if (!estFeuille && child == null) {
             throw new IllegalArgumentException("Erreur: enfant ne peut pas être null dans un noeud interne.");
         }
-
-        // ArbreB.Main logic
-        this.decalerDeUn(pos);
-        this.cles[pos] = cle;
-
-        if (this.estFeuille) {
-            this.valeurs[pos] = valeur;
-        } else {
-            this.enfants[pos + 1] = enfant;
-        }
-        this.taille++;
     }
 
     /**
-     * Elle décale dans un noeud non plein les clés d’une case vers la droite
-     * pour laisser la position passée en argument vide
-     * <p>
-     * On décalera les valeurs dans une feuille de laArbreB.MêmeArbreB.Manière. Pour
-     * les
-     * noeuds internes, seules les enfants à droite des clés décalés sont
-     * déplacés.
-     * </p>
+     * Shifts existing entries to make room for an insertion.
+     * Requires a valid position and sufficient node capacity.
      *
-     * @param n   le noeud dans lequel on décale les clés
-     * @param pos la position à libérer
-     *
-     * @throws NullPointerException     si noeud est null
-     * @throws IllegalArgumentException si la position est invalide ou si le
-     *                                  noeud est plein
+     * @param position the position to free
      */
-    private void decalerDeUn(int pos) {
+    private void shiftRight(int position) {
+        for (int i = taille - 1; i >= position; i--) {
+            cles[i + 1] = cles[i];
 
-        // Error handling
-
-        if (pos < 0 || pos > this.taille) {
-            throw new IllegalArgumentException(
-                    "Erreur: position " + pos + " invalide pour un noeud de taille " + this.taille);
-        }
-        if (this.taille >= ArbreB.M) {
-            throw new IllegalArgumentException(
-                    "Erreur: impossible de décaler, le noeud est déjà plein (taille=" + this.taille + ",ArbreB.M="
-                            + ArbreB.M + ")");
-        }
-
-        // ArbreB.Main logic
-        if (this.taille == ArbreB.M) {
-            System.err.println("Noeud est plein");
-        }
-
-        for (int i = this.taille - 1; i >= pos; i--) {
-            this.cles[i + 1] = this.cles[i];
-            if (this.estFeuille) {
-                this.valeurs[i + 1] = this.valeurs[i];
+            if (estFeuille) {
+                valeurs[i + 1] = valeurs[i];
             }
         }
 
-        if (!this.estFeuille) {
-            for (int i = this.taille; i >= pos + 1; i--) {
-                this.enfants[i + 1] = this.enfants[i];
+        if (!estFeuille) {
+            // The left child stays in place during insertion.
+            for (int i = taille; i >= position + 1; i--) {
+                enfants[i + 1] = enfants[i];
             }
-            // Not: enfants[pos] yerinde kalır; yeni çocuk pos+1'e konur.
         }
     }
 
-    public String toString() {
-        StringBuffer b = new StringBuffer();
-        if (this.estFeuille) {
-            b.append("Feuille(");
-        } else {
-            b.append("Noeud(");
-        }
-
-        if (!this.estFeuille) {
-            b.append(this.enfants[0]).append(" | ");
-        }
-
-        for (int i = 0; i < this.taille; i++) {
-            b.append(this.cles[i]);
-            b.append((this.estFeuille) ? ": " : " | ");
-            if (this.estFeuille) {
-                b.append(this.valeurs[i]);
-            } else {
-                b.append(this.enfants[i + 1]);
-            }
-            if (i + 1 < this.taille) {
-                b.append((this.estFeuille) ? ", " : " | ");
-            }
-        }
-
-        b.append(")");
-
-        return b.toString();
-    }
+    // ----------------- Range Metadata -----------------
 
     /**
-     * ArbreB.Met à jour les attributsArbreB.MinKey etArbreB.MaxKey d'un noeud.
+     * Updates the minimum and maximum keys of a non-empty subtree.
      */
     void updateRange() {
+        if (taille <= 0) {
+            return;
+        }
+
         if (estFeuille) {
-            if (taille > 0) {
-                minKey = cles[0];
-                maxKey = cles[taille - 1];
-            }
+            minKey = cles[0];
+            maxKey = cles[taille - 1];
         } else {
-            if (taille > 0) {
-                minKey = enfants[0].minKey;
-                maxKey = enfants[taille].maxKey;
-            }
+            minKey = enfants[0].minKey;
+            maxKey = enfants[taille].maxKey;
         }
     }
 
+    // ----------------- Display -----------------
+
+    @Override
+    public String toString() {
+        StringBuilder builder = new StringBuilder();
+
+        builder.append(estFeuille ? "Feuille(" : "Noeud(");
+
+        if (!estFeuille) {
+            builder.append(enfants[0]).append(" | ");
+        }
+
+        for (int i = 0; i < taille; i++) {
+            builder.append(cles[i]);
+            builder.append(estFeuille ? ": " : " | ");
+
+            if (estFeuille) {
+                builder.append(valeurs[i]);
+            } else {
+                builder.append(enfants[i + 1]);
+            }
+
+            if (i + 1 < taille) {
+                builder.append(estFeuille ? ", " : " | ");
+            }
+        }
+
+        builder.append(")");
+
+        return builder.toString();
+    }
 }

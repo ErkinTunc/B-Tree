@@ -57,14 +57,14 @@ public class ArbreB {
      */
     private SplitResult insertRecursively(Noeud node, String key, String value) {
         if (node.estFeuille) {
-            int position = node.positionInsertion(key);
+            int position = node.findInsertionIndex(key);
 
             if (keyExistsAt(node, key, position)) {
                 node.valeurs[position] = value;
                 return null;
             }
 
-            node.insererA(position, key, value, null);
+            node.insertAt(position, key, value, null);
 
             if (node.taille >= M) {
                 return splitLeaf(node);
@@ -74,11 +74,11 @@ public class ArbreB {
             return null;
         }
 
-        int childIndex = node.positionEnfant(key);
+        int childIndex = node.findChildIndex(key);
         SplitResult split = insertRecursively(node.enfants[childIndex], key, value);
 
         if (split != null) {
-            node.insererA(childIndex, split.separatorKey, null, split.rightNode);
+            node.insertAt(childIndex, split.separatorKey, null, split.rightNode);
 
             if (node.taille >= M) {
                 return splitInternalNode(node);
