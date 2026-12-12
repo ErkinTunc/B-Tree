@@ -1,25 +1,33 @@
+
 package arbreb;
 
 import java.text.Normalizer;
 import java.util.Locale;
 
+/**
+ * Normalizes keys for case-insensitive and accent-insensitive searches.
+ */
 final class KeyNormalizer {
 
+    // ----------------- Constructor -----------------
+
     private KeyNormalizer() {
-        // Utility class
     }
 
-    /**
-     * Normalise une chaîne en la convertissant en minuscules et en supprimant
-     * les accents.
-     *
-     * @param s la chaîne à normaliser
-     * @return la chaîne normalisée
-     */
-    static String normalize(String s) {
-        String lower = s.toLowerCase(Locale.ROOT);
+    // ----------------- Normalization -----------------
 
-        return Normalizer.normalize(lower, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", ""); // remove accents
+    /**
+     * Converts a key to lowercase independently of the system locale
+     * and removes Unicode combining marks.
+     *
+     * @param key the key to normalize
+     * @return the normalized key
+     * @throws NullPointerException if the key is null
+     */
+    static String normalize(String key) {
+        String lowercaseKey = key.toLowerCase(Locale.ROOT);
+
+        return Normalizer.normalize(lowercaseKey, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "");
     }
 }
