@@ -5,11 +5,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import btree.BTree;
-
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class BTreeRegressionTest {
 
@@ -20,6 +19,20 @@ class BTreeRegressionTest {
     @BeforeEach
     void setUp() {
         tree = new BTree();
+    }
+
+    // ----------------- Input Validation Tests -----------------
+
+    @Test
+    @DisplayName("Insertion rejects a null key")
+    void shouldRejectNullKey() {
+        assertThrows(NullPointerException.class, () -> tree.insert(null, "Value"));
+    }
+
+    @Test
+    @DisplayName("Insertion rejects a null value")
+    void shouldRejectNullValue() {
+        assertThrows(NullPointerException.class, () -> tree.insert("Key", null));
     }
 
     // ----------------- Duplicate Key Tests -----------------
