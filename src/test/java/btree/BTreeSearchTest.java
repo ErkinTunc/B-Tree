@@ -5,8 +5,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import btree.BTree;
-
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -35,6 +33,12 @@ class BTreeSearchTest {
     // ----------------- Range Search Tests -----------------
 
     @Test
+    @DisplayName("Range search on an empty tree returns an empty list")
+    void shouldReturnEmptyListForRangeOnEmptyTree() {
+        assertTrue(tree.searchIntervalle("A", "Z").isEmpty());
+    }
+
+    @Test
     @DisplayName("Range search returns values within the given boundaries")
     void shouldFindValuesWithinRange() {
         tree.insert("Lyon", "69");
@@ -42,7 +46,7 @@ class BTreeSearchTest {
 
         List<String> result = tree.searchIntervalle("Lyon", "Paris");
 
-        verifyUnorderedMatches(List.of("69", "75"), result);
+        assertEquals(List.of("69", "75"), result);
     }
 
     @Test
@@ -75,6 +79,12 @@ class BTreeSearchTest {
     }
 
     // ----------------- Prefix Search Tests -----------------
+
+    @Test
+    @DisplayName("Prefix search on an empty tree returns an empty list")
+    void shouldReturnEmptyListForPrefixOnEmptyTree() {
+        assertTrue(tree.prefixSearch("par").isEmpty());
+    }
 
     @Test
     @DisplayName("Prefix search ignores case and accents")
