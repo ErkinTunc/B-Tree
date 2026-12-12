@@ -2,6 +2,7 @@ plugins {
     id 'java'
     id 'application'
     id 'jacoco'
+    id 'info.solidsoft.pitest' version '1.19.0'
 }
 
 repositories {
@@ -30,6 +31,17 @@ jacocoTestReport {
         html.required = true
         csv.required = false
     }
+}
+
+pitest {
+    pitestVersion = '1.22.1'
+    junit5PluginVersion = '1.2.3'
+
+    targetClasses = ['btree.*']
+    targetTests = ['btree.*']
+
+    outputFormats = ['HTML', 'XML']
+    timestampedReports = false
 }
 
 tasks.named('run', JavaExec) {
