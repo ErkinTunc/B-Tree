@@ -52,7 +52,7 @@ public class ArbreB {
         }
     }
 
-    // ----------------- Constructor  ---------------
+    // ----------------- Constructor ---------------
 
     public ArbreB() {
         this.racine = new Noeud(true);
@@ -82,12 +82,13 @@ public class ArbreB {
 
         // Main logics
         SplitResult split = ajouterRec(racine, cle, valeur); // si noeud est plein, on split
-        if (split != null) { // la racine a été splittée
+        if (split != null) {
             Noeud newRoot = new Noeud(false);
             newRoot.cles[0] = split.cle;
             newRoot.enfants[0] = racine;
             newRoot.enfants[1] = split.noeud;
             newRoot.taille = 1;
+            newRoot.updateRange();
             racine = newRoot;
         }
     }
