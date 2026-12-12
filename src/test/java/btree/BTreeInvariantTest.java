@@ -1,12 +1,9 @@
 
 package btree;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
-import btree.BTree;
-import btree.Node;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -21,35 +18,31 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BTreeInvariantTest {
 
-    private static final int SPLIT_THRESHOLD = 3;
+    // ----------------- Constants -----------------
+
     private static final long SEED = 42L;
-    private static final int KEY_COUNT = 100;
-
-    private BTree tree;
-
-    // ----------------- Setup -----------------
-
-    @BeforeEach
-    void setUp() {
-        tree = new BTree(SPLIT_THRESHOLD);
-    }
+    private static final int KEY_COUNT = 1_000;
 
     // ----------------- Invariant Tests -----------------
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(ints = {3, 4, 5, 16, 128})
     @DisplayName("An empty tree has a valid root")
-    void shouldHaveValidEmptyRoot() throws ReflectiveOperationException {
-        Node root = getRoot();
+    void shouldHaveValidEmptyRoot(int splitThreshold) throws ReflectiveOperationException {
+        BTree tree = new BTree(splitThreshold);
+        Node root = getRoot(tree);
 
         assertTrue(root.isLeaf);
         assertEquals(0, root.keyCount);
 
-        verifyNode(root, true);
+        verifyNode(root, true, splitThreshold);
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(ints = {3, 4, 5, 16, 128})
     @DisplayName("Tree invariants hold after every randomized insertion")
-    void shouldMaintainInvariantsAfterEveryInsertion() throws ReflectiveOperationException {
+    void shouldMaintainInvariantsAfterEveryInsertion(int splitThreshold) throws ReflectiveOperationException {
+        BTree tree = new BTree(splitThreshold);
         List<Integer> keys = new ArrayList<>();
 
         for (int i = 0; i < KEY_COUNT; i++) {
@@ -61,7 +54,7 @@ class BTreeInvariantTest {
         for (int key : keys) {
             tree.insert("Key" + key, "Value" + key);
 
-            verifyNode(getRoot(), true);
+            verifyNode(getRoot(tree), true, splitThreshold);
         }
     }
 
@@ -70,10 +63,11 @@ class BTreeInvariantTest {
     /**
      * Retrieves the private root without changing the public API.
      *
+     * @param tree the tree to inspect
      * @return the current root node
      * @throws ReflectiveOperationException if the root cannot be accessed
      */
-    private Node getRoot() throws ReflectiveOperationException {
+    private Node getRoot(BTree tree) throws ReflectiveOperationException {
         Field field = BTree.class.getDeclaredField("root");
         field.setAccessible(true);
 
@@ -83,14 +77,15 @@ class BTreeInvariantTest {
     /**
      * Recursively verifies the structural invariants of a subtree.
      *
-     * @param node   the node to verify
-     * @param isRoot whether the node is the root
+     * @param node           the node to verify
+     * @param isRoot         whether the node is the root
+     * @param splitThreshold the expected split threshold
      * @return the height of the verified subtree
      */
-    private int verifyNode(Node node, boolean isRoot) {
+    private int verifyNode(Node node, boolean isRoot, int splitThreshold) {
         assertNotNull(node);
 
-        verifyNodeCapacity(node, isRoot);
+        verifyNodeCapacity(node, isRoot, splitThreshold);
         verifySortedKeys(node);
 
         if (node.isLeaf) {
@@ -98,27 +93,28 @@ class BTreeInvariantTest {
             return 0;
         }
 
-        return verifyInternalNode(node);
+        return verifyInternalNode(node, splitThreshold);
     }
 
     /**
      * Verifies minimum occupancy and maximum node capacity.
      *
-     * @param node   the node to verify
-     * @param isRoot whether the node is the root
+     * @param node           the node to verify
+     * @param isRoot         whether the node is the root
+     * @param splitThreshold the expected split threshold
      */
-    private void verifyNodeCapacity(Node node, boolean isRoot) {
+    private void verifyNodeCapacity(Node node, boolean isRoot, int splitThreshold) {
         int minimum;
 
         if (isRoot) {
             minimum = node.isLeaf ? 0 : 1;
         } else {
-            minimum = node.isLeaf ? SPLIT_THRESHOLD / 2 : (SPLIT_THRESHOLD - 1) / 2;
+            minimum = node.isLeaf ? splitThreshold / 2 : (splitThreshold - 1) / 2;
         }
 
-        assertEquals(SPLIT_THRESHOLD, node.keys.length);
+        assertEquals(splitThreshold, node.keys.length);
         assertTrue(node.keyCount >= minimum, "Insufficient node occupancy");
-        assertTrue(node.keyCount < SPLIT_THRESHOLD, "Node capacity exceeded");
+        assertTrue(node.keyCount < splitThreshold, "Node capacity exceeded");
     }
 
     /**
@@ -144,6 +140,7 @@ class BTreeInvariantTest {
     private void verifyLeaf(Node node) {
         assertNull(node.children);
         assertNotNull(node.values);
+        assertEquals(node.keys.length, node.values.length);
 
         for (int i = 0; i < node.keyCount; i++) {
             assertNotNull(node.values[i]);
@@ -162,20 +159,22 @@ class BTreeInvariantTest {
      * Verifies child nodes, separator keys, balanced height
      * and internal range metadata.
      *
-     * @param node the internal node to verify
+     * @param node           the internal node to verify
+     * @param splitThreshold the expected split threshold
      * @return the height of the subtree
      */
-    private int verifyInternalNode(Node node) {
+    private int verifyInternalNode(Node node, int splitThreshold) {
         assertNotNull(node.children);
         assertNull(node.values);
+        assertEquals(splitThreshold + 1, node.children.length);
 
-        int childHeight = verifyNode(node.children[0], false);
+        int childHeight = verifyNode(node.children[0], false, splitThreshold);
 
         for (int i = 1; i <= node.keyCount; i++) {
             Node left = node.children[i - 1];
             Node right = node.children[i];
 
-            assertEquals(childHeight, verifyNode(right, false), "Unbalanced tree");
+            assertEquals(childHeight, verifyNode(right, false, splitThreshold), "Unbalanced tree");
             assertEquals(right.minKey, node.keys[i - 1], "Incorrect separator");
             assertTrue(left.maxKey.compareTo(right.minKey) < 0, "Overlapping child ranges");
         }
