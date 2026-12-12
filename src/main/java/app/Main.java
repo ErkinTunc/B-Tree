@@ -1,32 +1,32 @@
+
 package app;
 
+import java.io.IOException;
+
 /**
- * Program entry point. Lance les scénarios de démonstration pour l'arbre B.
+ * Entry point of the application.
+ * Selects and runs a B-tree demonstration scenario.
  */
 public class Main {
 
-    public static void main(String[] args) throws Exception {
+    // ----------------- Entry Point -----------------
+
+    /**
+     * Runs the selected demo, or the communes demo by default.
+     *
+     * @param args command-line arguments
+     * @throws IOException if the dataset cannot be loaded
+     */
+    public static void main(String[] args) throws IOException {
         if (args.length == 0) {
             BTreeDemo.runCommunesDemo();
             return;
         }
 
         switch (args[0].toLowerCase()) {
-
-            // Testing with a simple data set
-            case "simple":
-                BTreeDemo.runSimpleDemo();
-                break;
-
-            // Testing with a more profound dataset
-            case "communes":
-                BTreeDemo.runCommunesDemo();
-                break;
-
-            // 
-            default:
-                System.out.println("Usage: java app.Main [simple|communes]");
-                break;
+            case "simple" -> BTreeDemo.runSimpleDemo();
+            case "communes" -> BTreeDemo.runCommunesDemo();
+            default -> System.out.println("Usage: java app.Main [simple|communes]");
         }
     }
 }
