@@ -1,52 +1,61 @@
 
 package arbreb;
 
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
 
-public class ArbreBSearchTest {
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-    @Test
-    public void emptyTreeSearchTest() {
-        ArbreB arbreb = new ArbreB();
+class ArbreBSearchTest {
 
-        assertNull(arbreb.recherche("Paris"));
+    private ArbreB tree;
+
+    // ----------------- Setup -----------------
+
+    @BeforeEach
+    void setUp() {
+        tree = new ArbreB();
     }
 
+    // ----------------- Exact Search Tests -----------------
+
     @Test
-    public void basicIntervalSearchTest() {
-        ArbreB arbreb = new ArbreB();
+    @DisplayName("Searching an empty tree returns null")
+    void shouldReturnNullWhenTreeIsEmpty() {
+        assertNull(tree.recherche("Paris"));
+    }
 
-        arbreb.ajouter("Lyon", "69");
-        arbreb.ajouter("Paris", "75");
+    // ----------------- Range Search Tests -----------------
 
-        List<String> result =
-            arbreb.rechercheIntervalle("Lyon", "Paris");
+    @Test
+    @DisplayName("Range search returns values within the given boundaries")
+    void shouldFindValuesWithinRange() {
+        tree.ajouter("Lyon", "69");
+        tree.ajouter("Paris", "75");
+
+        List<String> result = tree.rechercheIntervalle("Lyon", "Paris");
 
         assertEquals(2, result.size());
         assertTrue(result.contains("69"));
         assertTrue(result.contains("75"));
     }
 
-    @Test
-    public void basicPrefixSearchTest() {
-        ArbreB arbreb = new ArbreB();
+    // ----------------- Prefix Search Tests -----------------
 
-        arbreb.ajouter("Évry", "91");
-        arbreb.ajouter("Paris", "75");
+    @Test
+    @DisplayName("Prefix search ignores case and accents")
+    void shouldIgnoreCaseAndAccentsInPrefixSearch() {
+        tree.ajouter("Évry", "91");
+        tree.ajouter("Paris", "75");
 
         List<String> expected = List.of("Évry -> 91");
 
-        assertEquals(
-            expected,
-            arbreb.recherchePrefixe("e")
-        );
-
-        assertEquals(
-            expected,
-            arbreb.recherchePrefixe("E")
-        );
+        assertEquals(expected, tree.recherchePrefixe("e"));
+        assertEquals(expected, tree.recherchePrefixe("E"));
     }
 }
