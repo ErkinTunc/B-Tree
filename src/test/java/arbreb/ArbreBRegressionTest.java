@@ -1,48 +1,55 @@
 
 package arbreb;
 
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
 
-public class ArbreBRegressionTest {
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class ArbreBRegressionTest {
+
+    private ArbreB tree;
+
+    // ----------------- Setup -----------------
+
+    @BeforeEach
+    void setUp() {
+        tree = new ArbreB();
+    }
+
+    // ----------------- Tests -----------------
 
     @Test
-    public void duplicateKeyReplacementTest() {
-        ArbreB arbreb = new ArbreB();
+    @DisplayName("Duplicate key insertion replaces the existing value")
+    void shouldReplaceValueForDuplicateKey() {
+        tree.ajouter("Paris", "75");
+        tree.ajouter("Paris", "75000");
 
-        arbreb.ajouter("Paris", "75");
-        arbreb.ajouter("Paris", "75000");
+        assertEquals("75000", tree.recherche("Paris"));
 
-        // Son eklenen değer bulunmalı.
-        assertEquals(
-                "75000",
-                arbreb.recherche("Paris"));
-
-        // Aynı anahtar için tek mantıksal kayıt olmalı.
         assertEquals(
                 List.of("75000"),
-                arbreb.rechercheIntervalle("Paris", "Paris"));
+                tree.rechercheIntervalle("Paris", "Paris"));
     }
 
     @Test
-    public void staleRangeMetadataTest() {
-        ArbreB arbreb = new ArbreB();
+    @DisplayName("Range search finds a new minimum after insertion without a split")
+    void shouldUpdateRangeMetadataAfterInsertion() {
+        tree.ajouter("B", "2");
+        tree.ajouter("C", "3");
+        tree.ajouter("D", "4");
+        tree.ajouter("E", "5");
 
-        arbreb.ajouter("B", "2");
-        arbreb.ajouter("C", "3");
-        arbreb.ajouter("D", "4");
-        arbreb.ajouter("E", "5");
+        // Insert a new minimum without triggering a child split.
+        tree.ajouter("A", "1");
 
-        // Parent metadata güncellendikten sonra,
-        // child split olmadan yeni minimum ekleniyor.
-        arbreb.ajouter("A", "1");
-
-        assertEquals("1", arbreb.recherche("A"));
+        assertEquals("1", tree.recherche("A"));
 
         assertEquals(
                 List.of("1"),
-                arbreb.rechercheIntervalle("A", "A"));
+                tree.rechercheIntervalle("A", "A"));
     }
 }
