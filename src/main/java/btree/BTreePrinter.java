@@ -1,4 +1,3 @@
-
 package btree;
 
 /**
@@ -15,8 +14,6 @@ final class BTreePrinter {
 
     /**
      * Prints the tree starting from its root.
-     *
-     * @param root the root node
      */
     static void print(Node root) {
         if (root == null) {
@@ -26,7 +23,7 @@ final class BTreePrinter {
 
         System.out.println("ROOT " + formatNode(root));
 
-        if (!root.isLeaf) {
+        if (!root.isLeaf()) {
             printChildren(root, "");
         }
     }
@@ -43,11 +40,12 @@ final class BTreePrinter {
 
         System.out.println(prefix + connector + formatNode(node));
 
-        if (node.isLeaf) {
+        if (node.isLeaf()) {
             return;
         }
 
         String childPrefix = prefix + (isLastChild ? "    " : "|   ");
+
         printChildren(node, childPrefix);
     }
 
@@ -58,9 +56,10 @@ final class BTreePrinter {
      * @param prefix the indentation for its children
      */
     private static void printChildren(Node node, String prefix) {
-        for (int i = 0; i <= node.keyCount; i++) {
-            boolean isLastChild = i == node.keyCount;
-            printSubtree(node.children[i], prefix, isLastChild);
+        for (int i = 0; i <= node.getKeyCount(); i++) {
+            boolean isLastChild = i == node.getKeyCount();
+
+            printSubtree(node.getChild(i), prefix, isLastChild);
         }
     }
 
@@ -73,7 +72,8 @@ final class BTreePrinter {
      * @return the formatted node
      */
     private static String formatNode(Node node) {
-        String type = node.isLeaf ? "LEAF " : "NODE ";
+        String type = node.isLeaf() ? "LEAF " : "NODE ";
+
         return type + formatKeys(node);
     }
 
@@ -86,10 +86,10 @@ final class BTreePrinter {
     private static String formatKeys(Node node) {
         StringBuilder result = new StringBuilder("[");
 
-        for (int i = 0; i < node.keyCount; i++) {
-            result.append(node.keys[i]);
+        for (int i = 0; i < node.getKeyCount(); i++) {
+            result.append(node.getKey(i));
 
-            if (i < node.keyCount - 1) {
+            if (i < node.getKeyCount() - 1) {
                 result.append(", ");
             }
         }

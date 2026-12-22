@@ -56,16 +56,16 @@ class NodeTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = { -1, 1 })
+    @ValueSource(ints = {-1, 2})
     @DisplayName("Insertion rejects an invalid position")
     void shouldRejectInvalidPosition(int position) {
-        Node internal = createInternal("A");
-        Node right = createLeaf("B");
+        Node internal = createInternal();
+        Node right = createLeaf("C");
 
         assertThrows(IllegalArgumentException.class,
-                () -> internal.insertSeparatorAt(position, "B", right));
+                () -> internal.insertSeparatorAt(position, "C", right));
 
-        assertEquals(0, internal.getKeyCount());
+        assertEquals(1, internal.getKeyCount());
     }
 
     @Test
@@ -91,23 +91,23 @@ class NodeTest {
     @Test
     @DisplayName("Internal node insertion requires a right child")
     void shouldRejectMissingInternalChild() {
-        Node internal = createInternal("A");
+        Node internal = createInternal();
 
         assertThrows(IllegalArgumentException.class,
-                () -> internal.insertSeparatorAt(0, "B", null));
+                () -> internal.insertSeparatorAt(1, "C", null));
 
-        assertEquals(0, internal.getKeyCount());
+        assertEquals(1, internal.getKeyCount());
     }
 
     @Test
     @DisplayName("An internal node rejects leaf insertion")
     void shouldRejectLeafInsertionOnInternalNode() {
-        Node internal = createInternal("A");
+        Node internal = createInternal();
 
         assertThrows(IllegalStateException.class,
-                () -> internal.insertOrReplace("B", "ValueB"));
+                () -> internal.insertOrReplace("C", "ValueC"));
 
-        assertEquals(0, internal.getKeyCount());
+        assertEquals(1, internal.getKeyCount());
     }
 
     @Test
@@ -124,21 +124,20 @@ class NodeTest {
     @Test
     @DisplayName("Separator insertion rejects a null key")
     void shouldRejectNullSeparator() {
-        Node internal = createInternal("A");
-        Node right = createLeaf("B");
+        Node internal = createInternal();
+        Node right = createLeaf("C");
 
         assertThrows(NullPointerException.class,
-                () -> internal.insertSeparatorAt(0, null, right));
+                () -> internal.insertSeparatorAt(1, null, right));
 
-        assertEquals(0, internal.getKeyCount());
+        assertEquals(1, internal.getKeyCount());
     }
 
     @Test
     @DisplayName("A full internal node rejects another separator")
     void shouldRejectInsertionIntoFullInternalNode() {
-        Node internal = createInternal("A");
+        Node internal = createInternal();
 
-        internal.insertSeparatorAt(0, "B", createLeaf("B"));
         internal.insertSeparatorAt(1, "C", createLeaf("C"));
         internal.insertSeparatorAt(2, "D", createLeaf("D"));
 
@@ -214,18 +213,14 @@ class NodeTest {
     @Test
     @DisplayName("Inserting a separator preserves child order and routes equal keys to the right")
     void shouldPreserveChildOrderAndRoutingWhenInsertingSeparator() {
-        Node internal = new Node(false, SPLIT_THRESHOLD);
-
         Node left = createLeaf("A");
         Node middleLeft = createLeaf("B");
         Node middleRight = createLeaf("D");
         Node right = createLeaf("F");
 
-        internal.children[0] = left;
+        Node internal = Node.createRoot(left, "B", middleLeft);
 
-        internal.insertSeparatorAt(0, "B", middleLeft);
         internal.insertSeparatorAt(1, "F", right);
-
         internal.insertSeparatorAt(1, "D", middleRight);
 
         assertEquals(3, internal.getKeyCount());
@@ -246,6 +241,120 @@ class NodeTest {
 
         assertEquals("A", internal.getMinKey());
         assertEquals("F", internal.getMaxKey());
+    }
+
+    // ----------------- Split Tests -----------------
+
+    @Test
+    @DisplayName("A node cannot split before it reaches capacity")
+    void shouldRejectPrematureSplit() {
+        leaf.insertOrReplace("A", "ValueA");
+
+        assertFalse(leaf.isFull());
+
+        assertThrows(IllegalStateException.class, leaf::split);
+
+        assertEquals(1, leaf.getKeyCount());
+        assertEquals("ValueA", leaf.getValue(0));
+    }
+
+    @Test
+    @DisplayName("A leaf split copies the separator and preserves all entries")
+    void shouldSplitFullLeaf() {
+        fillLeaf();
+
+        assertTrue(leaf.isFull());
+
+        Node.SplitResult split = leaf.split();
+        Node right = split.rightNode();
+
+        assertEquals("B", split.separatorKey());
+
+        assertFalse(leaf.isFull());
+        assertTrue(leaf.isLeaf());
+        assertEquals(1, leaf.getKeyCount());
+        assertEquals("A", leaf.getKey(0));
+        assertEquals("ValueA", leaf.getValue(0));
+
+        assertEquals("A", leaf.getMinKey());
+        assertEquals("A", leaf.getMaxKey());
+
+        assertTrue(right.isLeaf());
+        assertEquals(2, right.getKeyCount());
+
+        assertEquals("B", right.getKey(0));
+        assertEquals("ValueB", right.getValue(0));
+
+        assertEquals("C", right.getKey(1));
+        assertEquals("ValueC", right.getValue(1));
+
+        assertEquals("B", right.getMinKey());
+        assertEquals("C", right.getMaxKey());
+    }
+
+    @Test
+    @DisplayName("An internal split promotes the median and preserves child order")
+    void shouldSplitFullInternalNode() {
+        Node first = createLeaf("A");
+        Node second = createLeaf("B");
+        Node third = createLeaf("C");
+        Node fourth = createLeaf("D");
+
+        Node internal = Node.createRoot(first, "B", second);
+
+        internal.insertSeparatorAt(1, "C", third);
+        internal.insertSeparatorAt(2, "D", fourth);
+
+        assertTrue(internal.isFull());
+
+        Node.SplitResult split = internal.split();
+        Node right = split.rightNode();
+
+        assertEquals("C", split.separatorKey());
+
+        assertFalse(internal.isLeaf());
+        assertEquals(1, internal.getKeyCount());
+        assertEquals("B", internal.getKey(0));
+
+        assertSame(first, internal.getChild(0));
+        assertSame(second, internal.getChild(1));
+
+        assertEquals("A", internal.getMinKey());
+        assertEquals("B", internal.getMaxKey());
+
+        assertFalse(right.isLeaf());
+        assertEquals(1, right.getKeyCount());
+        assertEquals("D", right.getKey(0));
+
+        assertSame(third, right.getChild(0));
+        assertSame(fourth, right.getChild(1));
+
+        assertEquals("C", right.getMinKey());
+        assertEquals("D", right.getMaxKey());
+    }
+
+    @Test
+    @DisplayName("A new root contains the separator and both split children")
+    void shouldCreateRootFromSplit() {
+        fillLeaf();
+
+        Node.SplitResult split = leaf.split();
+
+        Node root = Node.createRoot(
+                leaf,
+                split.separatorKey(),
+                split.rightNode()
+        );
+
+        assertFalse(root.isLeaf());
+        assertEquals(1, root.getKeyCount());
+        assertEquals("B", root.getKey(0));
+
+        assertSame(leaf, root.getChild(0));
+        assertSame(split.rightNode(), root.getChild(1));
+
+        assertEquals("A", root.getMinKey());
+        assertEquals("C", root.getMaxKey());
     }
 
     // ----------------- Range Metadata Tests -----------------
@@ -271,14 +380,14 @@ class NodeTest {
     }
 
     /**
-     * Creates an internal node with an initialized left child.
+     * Creates an internal node with one separator and two children.
      */
-    private Node createInternal(String leftKey) {
-        Node node = new Node(false, SPLIT_THRESHOLD);
-
-        node.children[0] = createLeaf(leftKey);
-
-        return node;
+    private Node createInternal() {
+        return Node.createRoot(
+                createLeaf("A"),
+                "B",
+                createLeaf("B")
+        );
     }
 
     /**

@@ -12,11 +12,11 @@ import java.util.List;
  */
 public class BTree {
 
-    // ----------------- Fields -----------------
+    // ----------------- Constants -----------------
 
     private static final int DEFAULT_SPLIT_THRESHOLD = 3;
 
-    private final int splitThreshold;
+    // ----------------- Fields -----------------
 
     private Node root;
 
@@ -41,7 +41,6 @@ public class BTree {
                     "Split threshold must be at least 3.");
         }
 
-        this.splitThreshold = splitThreshold;
         this.root = new Node(true, splitThreshold);
     }
 
@@ -50,7 +49,7 @@ public class BTree {
     /**
      * Inserts a key-value pair or replaces an existing value.
      *
-     * @param key   the key to insert
+     * @param key the key to insert
      * @param value the associated value
      * @throws NullPointerException if the key or value is null
      */
@@ -60,30 +59,35 @@ public class BTree {
                     "Erreur: clé ou valeur ne doivent pas être null.");
         }
 
-        SplitResult split = insertRecursively(root, key, value);
+        Node.SplitResult split = insertRecursively(root, key, value);
 
         if (split != null) {
-            createNewRoot(split);
+            root = Node.createRoot(
+                    root,
+                    split.separatorKey(),
+                    split.rightNode()
+            );
         }
     }
 
     /**
      * Inserts an entry into a subtree.
      *
-     * @param node  the current node
-     * @param key   the key to insert or update
+     * @param node the current node
+     * @param key the key to insert or update
      * @param value the associated value
      * @return the split result, or null if no split occurs
      */
-    private SplitResult insertRecursively(
+    private Node.SplitResult insertRecursively(
             Node node,
             String key,
-            String value) {
+            String value
+    ) {
         if (node.isLeaf()) {
             node.insertOrReplace(key, value);
 
-            if (node.getKeyCount() >= splitThreshold) {
-                return splitLeaf(node);
+            if (node.isFull()) {
+                return node.split();
             }
 
             return null;
@@ -91,17 +95,18 @@ public class BTree {
 
         int childIndex = node.findChildIndex(key);
 
-        SplitResult split = insertRecursively(
+        Node.SplitResult split = insertRecursively(
                 node.getChild(childIndex), key, value);
 
         if (split != null) {
             node.insertSeparatorAt(
                     childIndex,
-                    split.separatorKey,
-                    split.rightNode);
+                    split.separatorKey(),
+                    split.rightNode()
+            );
 
-            if (node.getKeyCount() >= splitThreshold) {
-                return splitInternalNode(node);
+            if (node.isFull()) {
+                return node.split();
             }
         } else {
             // A child can change its range without splitting.
@@ -109,88 +114,6 @@ public class BTree {
         }
 
         return null;
-    }
-
-    // ----------------- Split Operations -----------------
-
-    /**
-     * Splits a leaf and promotes a copy of the first key of the right leaf.
-     *
-     * @param node the leaf to split
-     * @return the separator and the new right leaf
-     */
-    private SplitResult splitLeaf(Node node) {
-        int keyCount = node.getKeyCount();
-        int middle = keyCount / 2;
-
-        Node right = new Node(true, splitThreshold);
-
-        for (int i = middle; i < keyCount; i++) {
-            right.keys[i - middle] = node.getKey(i);
-            right.values[i - middle] = node.getValue(i);
-        }
-
-        right.keyCount = keyCount - middle;
-        node.keyCount = middle;
-
-        node.updateRange();
-        right.updateRange();
-
-        return new SplitResult(right.getKey(0), right);
-    }
-
-    /**
-     * Splits an internal node and promotes its median key.
-     * The promoted key is excluded from both resulting nodes.
-     *
-     * @param node the internal node to split
-     * @return the median key and the new right node
-     */
-    private SplitResult splitInternalNode(Node node) {
-        int keyCount = node.getKeyCount();
-        int middle = keyCount / 2;
-        int rightStart = middle + 1;
-        int rightKeyCount = keyCount - rightStart;
-
-        String medianKey = node.getKey(middle);
-
-        Node right = new Node(false, splitThreshold);
-
-        for (int i = rightStart; i < keyCount; i++) {
-            int targetIndex = i - rightStart;
-
-            right.keys[targetIndex] = node.getKey(i);
-            right.children[targetIndex] = node.getChild(i);
-        }
-
-        // An internal node has one more child than key.
-        right.children[rightKeyCount] = node.getChild(keyCount);
-
-        right.keyCount = rightKeyCount;
-        node.keyCount = middle;
-
-        node.updateRange();
-        right.updateRange();
-
-        return new SplitResult(medianKey, right);
-    }
-
-    /**
-     * Creates a new root after the previous root splits.
-     *
-     * @param split the split result of the previous root
-     */
-    private void createNewRoot(SplitResult split) {
-        Node newRoot = new Node(false, splitThreshold);
-
-        newRoot.keys[0] = split.separatorKey;
-        newRoot.children[0] = root;
-        newRoot.children[1] = split.rightNode;
-        newRoot.keyCount = 1;
-
-        newRoot.updateRange();
-
-        root = newRoot;
     }
 
     // ----------------- Search Operations -----------------
@@ -235,26 +158,5 @@ public class BTree {
     @Override
     public String toString() {
         return String.valueOf(root);
-    }
-
-    // ----------------- Helper Class -----------------
-
-    /**
-     * Holds the separator key and the right node produced by a split.
-     */
-    private static final class SplitResult {
-
-        private final String separatorKey;
-        private final Node rightNode;
-
-        private SplitResult(String separatorKey, Node rightNode) {
-            this.separatorKey = separatorKey;
-            this.rightNode = rightNode;
-        }
-
-        @Override
-        public String toString() {
-            return "(" + separatorKey + ", " + rightNode + ")";
-        }
     }
 }
