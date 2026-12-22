@@ -16,6 +16,7 @@ public class BTree {
 
     // ----------------- Constants -----------------
 
+    private static final int MIN_SPLIT_THRESHOLD = 3;
     private static final int DEFAULT_SPLIT_THRESHOLD = 3;
 
     // ----------------- Fields -----------------
@@ -35,11 +36,11 @@ public class BTree {
      * Creates an empty tree with a configurable split threshold.
      *
      * @param splitThreshold the number of keys that triggers a node split
-     * @throws IllegalArgumentException if the threshold is less than 3
+     * @throws IllegalArgumentException if the threshold is below the minimum
      */
     public BTree(int splitThreshold) {
-        if (splitThreshold < 3) {
-            throw new IllegalArgumentException("Split threshold must be at least 3.");
+        if (splitThreshold < MIN_SPLIT_THRESHOLD) {
+            throw new IllegalArgumentException("Split threshold must be at least " + MIN_SPLIT_THRESHOLD + ".");
         }
 
         this.root = new Node(true, splitThreshold);
@@ -126,14 +127,29 @@ public class BTree {
     }
 
     /**
-     * Searches within an inclusive key range.
+     * Searches within an inclusive key range using the original key ordering.
+     * Reversed boundaries return no matches.
      *
      * @param min the lower boundary
      * @param max the upper boundary
      * @return matching values ordered by key
+     * @throws NullPointerException if a null boundary must be compared
      */
-    public List<String> searchIntervalle(String min, String max) {
+    public List<String> rangeSearch(String min, String max) {
         return BTreeSearch.range(root, min, max);
+    }
+
+    /**
+     * Legacy alias for inclusive range search.
+     *
+     * @param min the lower boundary
+     * @param max the upper boundary
+     * @return matching values ordered by key
+     * @deprecated Use {@link #rangeSearch(String, String)} instead.
+     */
+    @Deprecated(since = "0.3.0")
+    public List<String> searchIntervalle(String min, String max) {
+        return rangeSearch(min, max);
     }
 
     /**

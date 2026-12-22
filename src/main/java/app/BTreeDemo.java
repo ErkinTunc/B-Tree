@@ -52,7 +52,7 @@ public final class BTreeDemo {
         insertAndPrint(tree, "g", "girafe");
 
         printHeader("RANGE SEARCH [c, d]");
-        System.out.println(tree.searchIntervalle("c", "d"));
+        System.out.println(tree.rangeSearch("c", "d"));
     }
 
     /**
