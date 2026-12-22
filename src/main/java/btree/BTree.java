@@ -1,4 +1,3 @@
-
 package btree;
 
 import java.util.List;
@@ -38,7 +37,8 @@ public class BTree {
      */
     public BTree(int splitThreshold) {
         if (splitThreshold < 3) {
-            throw new IllegalArgumentException("Split threshold must be at least 3.");
+            throw new IllegalArgumentException(
+                    "Split threshold must be at least 3.");
         }
 
         this.splitThreshold = splitThreshold;
@@ -56,7 +56,8 @@ public class BTree {
      */
     public void insert(String key, String value) {
         if (key == null || value == null) {
-            throw new NullPointerException("Erreur: clé ou valeur ne doivent pas être null.");
+            throw new NullPointerException(
+                    "Erreur: clé ou valeur ne doivent pas être null.");
         }
 
         SplitResult split = insertRecursively(root, key, value);
@@ -74,50 +75,40 @@ public class BTree {
      * @param value the associated value
      * @return the split result, or null if no split occurs
      */
-    private SplitResult insertRecursively(Node node, String key, String value) {
-        if (node.isLeaf) {
-            int position = node.findInsertionIndex(key);
+    private SplitResult insertRecursively(
+            Node node,
+            String key,
+            String value) {
+        if (node.isLeaf()) {
+            node.insertOrReplace(key, value);
 
-            if (keyExistsAt(node, key, position)) {
-                node.values[position] = value;
-                return null;
-            }
-
-            node.insertAt(position, key, value, null);
-
-            if (node.keyCount >= splitThreshold) {
+            if (node.getKeyCount() >= splitThreshold) {
                 return splitLeaf(node);
             }
 
-            node.updateRange();
             return null;
         }
 
         int childIndex = node.findChildIndex(key);
-        SplitResult split = insertRecursively(node.children[childIndex], key, value);
+
+        SplitResult split = insertRecursively(
+                node.getChild(childIndex), key, value);
 
         if (split != null) {
-            node.insertAt(childIndex, split.separatorKey, null, split.rightNode);
+            node.insertSeparatorAt(
+                    childIndex,
+                    split.separatorKey,
+                    split.rightNode);
 
-            if (node.keyCount >= splitThreshold) {
+            if (node.getKeyCount() >= splitThreshold) {
                 return splitInternalNode(node);
             }
+        } else {
+            // A child can change its range without splitting.
+            node.updateRange();
         }
 
-        node.updateRange();
         return null;
-    }
-
-    /**
-     * Checks whether a candidate insertion position contains the key.
-     *
-     * @param node     the node to inspect
-     * @param key      the key to check
-     * @param position the candidate insertion position
-     * @return true if the key exists at the given position
-     */
-    private boolean keyExistsAt(Node node, String key, int position) {
-        return position < node.keyCount && node.keys[position].equals(key);
     }
 
     // ----------------- Split Operations -----------------
@@ -129,14 +120,14 @@ public class BTree {
      * @return the separator and the new right leaf
      */
     private SplitResult splitLeaf(Node node) {
-        int keyCount = node.keyCount;
+        int keyCount = node.getKeyCount();
         int middle = keyCount / 2;
 
         Node right = new Node(true, splitThreshold);
 
         for (int i = middle; i < keyCount; i++) {
-            right.keys[i - middle] = node.keys[i];
-            right.values[i - middle] = node.values[i];
+            right.keys[i - middle] = node.getKey(i);
+            right.values[i - middle] = node.getValue(i);
         }
 
         right.keyCount = keyCount - middle;
@@ -145,7 +136,7 @@ public class BTree {
         node.updateRange();
         right.updateRange();
 
-        return new SplitResult(right.keys[0], right);
+        return new SplitResult(right.getKey(0), right);
     }
 
     /**
@@ -156,23 +147,24 @@ public class BTree {
      * @return the median key and the new right node
      */
     private SplitResult splitInternalNode(Node node) {
-        int keyCount = node.keyCount;
+        int keyCount = node.getKeyCount();
         int middle = keyCount / 2;
         int rightStart = middle + 1;
         int rightKeyCount = keyCount - rightStart;
 
-        String medianKey = node.keys[middle];
-        	Node right = new Node(false, splitThreshold);
+        String medianKey = node.getKey(middle);
+
+        Node right = new Node(false, splitThreshold);
 
         for (int i = rightStart; i < keyCount; i++) {
             int targetIndex = i - rightStart;
 
-            right.keys[targetIndex] = node.keys[i];
-            right.children[targetIndex] = node.children[i];
+            right.keys[targetIndex] = node.getKey(i);
+            right.children[targetIndex] = node.getChild(i);
         }
 
         // An internal node has one more child than key.
-        right.children[rightKeyCount] = node.children[keyCount];
+        right.children[rightKeyCount] = node.getChild(keyCount);
 
         right.keyCount = rightKeyCount;
         node.keyCount = middle;
@@ -195,6 +187,7 @@ public class BTree {
         newRoot.children[0] = root;
         newRoot.children[1] = split.rightNode;
         newRoot.keyCount = 1;
+
         newRoot.updateRange();
 
         root = newRoot;

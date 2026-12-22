@@ -1,4 +1,3 @@
-
 package btree;
 
 /**
@@ -7,6 +6,10 @@ package btree;
  * separator keys and child references.
  */
 final class Node {
+
+    // ----------------- Constants -----------------
+
+    private static final String NULL_KEY_MESSAGE = "Error: key must not be null.";
 
     // ----------------- Fields -----------------
 
@@ -41,6 +44,36 @@ final class Node {
         }
     }
 
+    // ----------------- Read Accessors -----------------
+
+    boolean isLeaf() {
+        return isLeaf;
+    }
+
+    int getKeyCount() {
+        return keyCount;
+    }
+
+    String getKey(int index) {
+        return keys[index];
+    }
+
+    String getValue(int index) {
+        return values[index];
+    }
+
+    Node getChild(int index) {
+        return children[index];
+    }
+
+    String getMinKey() {
+        return minKey;
+    }
+
+    String getMaxKey() {
+        return maxKey;
+    }
+
     // ----------------- Key Positioning -----------------
 
     /**
@@ -71,7 +104,7 @@ final class Node {
      */
     int findInsertionIndex(String key) {
         if (key == null) {
-            throw new NullPointerException("Erreur: la clé est null.");
+            throw new NullPointerException(NULL_KEY_MESSAGE);
         }
 
         if (keyCount < 0 || keyCount > keys.length) {
@@ -90,83 +123,102 @@ final class Node {
     // ----------------- Insertion -----------------
 
     /**
-     * Inserts a key and its associated value or right child.
+     * Inserts a sorted key-value pair into a leaf or replaces an existing value.
+     * Replacing a value does not change the key count or the range metadata.
      *
-     * @param position the insertion position
-     * @param key      the key to insert
-     * @param value    the associated value, used in leaves
-     * @param child    the right child, used in internal nodes
+     * @param key   the key to insert or update
+     * @param value the associated value
+     * @throws IllegalStateException    if this node is not a leaf
      * @throws NullPointerException     if the key is null
-     * @throws IllegalArgumentException if the insertion is invalid
+     * @throws IllegalArgumentException if the value is null
+     *                                  or a new entry cannot fit
      */
-    void insertAt(int position, String key, String value, Node child) {
-        validateInsertion(position, key, value, child);
-        shiftRight(position);
-
-        keys[position] = key;
-
-        if (isLeaf) {
-            values[position] = value;
-        } else {
-            children[position + 1] = child;
+    void insertOrReplace(String key, String value) {
+        if (!isLeaf) {
+            throw new IllegalStateException("Only a leaf can store key-value pairs.");
         }
 
+        int position = findInsertionIndex(key);
+
+        if (value == null) {
+            throw new IllegalArgumentException("Erreur: valeur ne peut pas être null dans une feuille.");
+        }
+
+        if (position < keyCount && keys[position].equals(key)) {
+            values[position] = value;
+            return;
+        }
+
+        ensureCapacity();
+
+        for (int i = keyCount - 1; i >= position; i--) {
+            keys[i + 1] = keys[i];
+            values[i + 1] = values[i];
+        }
+
+        keys[position] = key;
+        values[position] = value;
+
         keyCount++;
+        updateRange();
     }
 
     /**
-     * Validates insertion arguments and available node capacity.
+     * Inserts the separator and right child produced by a child split.
+     * The child at position must already exist and the separator must
+     * preserve the node's key ordering.
      *
-     * @param position the insertion position
-     * @param key      the key to insert
-     * @param value    the value required for a leaf
-     * @param child    the child required for an internal node
-     * @throws NullPointerException     if the key is null
-     * @throws IllegalArgumentException if the insertion is invalid
+     * @param position   the index of the split child
+     * @param separator  the separator key to insert
+     * @param rightChild the new right child
+     * @throws IllegalStateException    if this node is a leaf
+     * @throws NullPointerException     if the separator is null
+     * @throws IllegalArgumentException if the position,
+     *                                  right child or capacity is invalid
      */
-    private void validateInsertion(int position, String key, String value, Node child) {
-        if (key == null) {
-            throw new NullPointerException("Erreur: clé est null.");
+    void insertSeparatorAt(
+            int position,
+            String separator,
+            Node rightChild) {
+        if (isLeaf) {
+            throw new IllegalStateException("Only an internal node can store separators.");
+        }
+
+        if (separator == null) {
+            throw new NullPointerException(NULL_KEY_MESSAGE);
         }
 
         if (position < 0 || position > keyCount) {
             throw new IllegalArgumentException(
-                    "Erreur: position " + position + " invalide pour un noeud de keyCount " + keyCount);
+                    "Erreur: position " + position + " invalid for a node with keyCount" + keyCount);
         }
 
-        if (keyCount >= keys.length) {
-            throw new IllegalArgumentException("Node is full.");
+        ensureCapacity();
+
+        if (rightChild == null) {
+            throw new IllegalArgumentException(
+                    "Error: child must not be null. Every internal node needs a valid child node.");
         }
 
-        if (isLeaf && value == null) {
-            throw new IllegalArgumentException("Erreur: valeur ne peut pas être null dans une feuille.");
-        }
-
-        if (!isLeaf && child == null) {
-            throw new IllegalArgumentException("Erreur: enfant ne peut pas être null dans un noeud interne.");
-        }
-    }
-
-    /**
-     * Shifts existing entries to make room for an insertion.
-     * Requires a valid position and sufficient node capacity.
-     *
-     * @param position the position to free
-     */
-    private void shiftRight(int position) {
         for (int i = keyCount - 1; i >= position; i--) {
             keys[i + 1] = keys[i];
-
-            if (isLeaf) {
-                values[i + 1] = values[i];
-            }
         }
 
-        if (!isLeaf) {
-            // The left child stays in place during insertion.
-            for (int i = keyCount; i >= position + 1; i--) {
-                children[i + 1] = children[i];
-            }
+        // The left child stays in place during insertion.
+        for (int i = keyCount; i >= position + 1; i--) {
+            children[i + 1] = children[i];
+        }
+
+        keys[position] = separator;
+        children[position + 1] = rightChild;
+
+        keyCount++;
+        updateRange();
+    }
+
+    private void ensureCapacity() {
+        if (keyCount >= keys.length) {
+            throw new IllegalArgumentException("Node is full.");
         }
     }
 
