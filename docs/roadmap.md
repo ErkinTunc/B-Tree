@@ -1,4 +1,3 @@
-
 # Project Roadmap
 
 The project focuses on database indexing internals,
@@ -12,9 +11,12 @@ indexing and storage concepts.
 - Leaf and internal node splitting
 - Duplicate-key replacement
 - Subtree pruning using range metadata
-- Separation of insertion, search and visualization
-- Configurable node capacity
-- Independent tree instances
+- Configurable node capacity and independent tree instances
+- Node encapsulation and separate leaf/internal insertion
+- Cleanup of unused references after node splits
+- Immutable tree snapshots
+- Separation of indexing and visualization responsibilities
+- Backward-compatible range search API
 - Regression and structural invariant tests
 - Randomized testing against TreeMap
 - JaCoCo and PIT integration
@@ -25,28 +27,14 @@ See [Testing Strategy](testing.md) for validation results.
 
 ## Planned
 
-### 1. Node encapsulation
-
-- Make node fields private.
-- Separate leaf insertion from internal-node insertion.
-- Move local node operations closer to their data.
-- Clear unused references after node splits.
-- Simplify and standardize the public API.
-
-### 2. Presentation separation
-
-- Keep console output outside the indexing logic.
-- Separate visualization from the core package.
-- Preserve the existing demonstration scenarios.
-
-### 3. B+ tree extension
+### 1. B+ tree extension
 
 - Introduce linked leaves.
 - Support sequential range scans.
 - Validate leaf ordering and link consistency.
 - Compare recursive and linked-leaf range traversal.
 
-### 4. Performance benchmarking
+### 2. Performance benchmarking
 
 Use JMH to measure:
 
@@ -62,7 +50,7 @@ where their behavior is equivalent.
 Document the workload, dataset size, environment
 and observed trade-offs.
 
-### 5. Dataset and developer experience
+### 3. Dataset and developer experience
 
 - Separate dataset loading from demonstration code.
 - Add automated dataset integration tests.
@@ -81,18 +69,18 @@ These are outside the current development scope:
 - Page caching
 - A simplified LSM-tree implementation
 
-Extensions will be evaluated after the current index
-is fully encapsulated and benchmarked.
+Extensions will be evaluated after linked-leaf traversal
+and performance benchmarking are completed.
 
-## Planned releases
+## Release milestones
 
-| Version | Milestone |
-| :--- | :--- |
-| v0.2.0 | Configurable index and extended test suite |
-| v0.3.0 | Node encapsulation and presentation separation |
-| v0.4.0 | Linked-leaf range traversal |
-| v0.5.0 | Performance benchmarks |
-| v1.0.0 | Documented and reproducible indexing engine |
+| Version | Milestone                                      | Status      |
+| :------ | :--------------------------------------------- | :---------- |
+| v0.2.0  | Configurable index and extended test suite     | Released    |
+| v0.3.0  | Node encapsulation and presentation separation | Implemented |
+| v0.4.0  | Linked-leaf range traversal                    | Planned     |
+| v0.5.0  | Performance benchmarks                         | Planned     |
+| v1.0.0  | Documented and reproducible indexing engine    | Planned     |
 
 Release numbers are provisional until the corresponding
 milestones are completed.
