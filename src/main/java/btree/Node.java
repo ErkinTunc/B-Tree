@@ -373,38 +373,6 @@ final class Node {
         return new NodeSnapshot(false, snapshotKeys, List.of(), snapshotChildren);
     }
 
-    // ----------------- Display -----------------
-
-    @Override
-    public String toString() {
-        StringBuilder builder = new StringBuilder();
-
-        builder.append(isLeaf ? "Feuille(" : "Noeud(");
-
-        if (!isLeaf) {
-            builder.append(children[0]).append(" | ");
-        }
-
-        for (int i = 0; i < keyCount; i++) {
-            builder.append(keys[i]);
-            builder.append(isLeaf ? ": " : " | ");
-
-            if (isLeaf) {
-                builder.append(values[i]);
-            } else {
-                builder.append(children[i + 1]);
-            }
-
-            if (i + 1 < keyCount) {
-                builder.append(isLeaf ? ", " : " | ");
-            }
-        }
-
-        builder.append(")");
-
-        return builder.toString();
-    }
-
     // ----------------- Helper Record -----------------
 
     /**
