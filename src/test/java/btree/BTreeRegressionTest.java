@@ -1,4 +1,3 @@
-
 package btree;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -26,13 +25,15 @@ class BTreeRegressionTest {
     @Test
     @DisplayName("Insertion rejects a null key")
     void shouldRejectNullKey() {
-        assertThrows(NullPointerException.class, () -> tree.insert(null, "Value"));
+        assertThrows(NullPointerException.class,
+                () -> tree.insert(null, "Value"));
     }
 
     @Test
     @DisplayName("Insertion rejects a null value")
     void shouldRejectNullValue() {
-        assertThrows(NullPointerException.class, () -> tree.insert("Key", null));
+        assertThrows(NullPointerException.class,
+                () -> tree.insert("Key", null));
     }
 
     // ----------------- Duplicate Key Tests -----------------
@@ -58,6 +59,9 @@ class BTreeRegressionTest {
         tree.insert("C", "30");
 
         verifySingleEntry("C", "30");
+        assertEquals(List.of("1", "2", "30", "4", "5"),
+                tree.searchIntervalle("A", "E"));
+        assertEquals(List.of("C -> 30"), tree.prefixSearch("c"));
     }
 
     // ----------------- Range Metadata Tests -----------------
@@ -89,6 +93,24 @@ class BTreeRegressionTest {
         verifySingleEntry("E", "5");
     }
 
+    @Test
+    @DisplayName("Range search finds a new maximum after insertion without a split")
+    void shouldUpdateMaximumMetadataWithoutSplit() {
+        BTree widerTree = new BTree(4);
+        widerTree.insert("D", "4");
+        widerTree.insert("C", "3");
+        widerTree.insert("B", "2");
+        widerTree.insert("A", "1");
+
+        // The right leaf contains C and D. Adding E does not reach the split threshold.
+        widerTree.insert("E", "5");
+
+        assertEquals("5", widerTree.search("E"));
+        assertEquals(List.of("5"), widerTree.searchIntervalle("E", "E"));
+        assertEquals(List.of("3", "4", "5"),
+                widerTree.searchIntervalle("C", "E"));
+    }
+
     // ----------------- Helper Methods -----------------
 
     /**
@@ -100,6 +122,7 @@ class BTreeRegressionTest {
      */
     private void verifySingleEntry(String key, String expectedValue) {
         assertEquals(expectedValue, tree.search(key));
-        assertEquals(List.of(expectedValue), tree.searchIntervalle(key, key));
+        assertEquals(List.of(expectedValue),
+                tree.searchIntervalle(key, key));
     }
 }
