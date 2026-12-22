@@ -60,7 +60,7 @@ class BTreeRegressionTest {
 
         verifySingleEntry("C", "30");
         assertEquals(List.of("1", "2", "30", "4", "5"),
-                tree.searchIntervalle("A", "E"));
+                tree.rangeSearch("A", "E"));
         assertEquals(List.of("C -> 30"), tree.prefixSearch("c"));
     }
 
@@ -106,9 +106,9 @@ class BTreeRegressionTest {
         widerTree.insert("E", "5");
 
         assertEquals("5", widerTree.search("E"));
-        assertEquals(List.of("5"), widerTree.searchIntervalle("E", "E"));
+        assertEquals(List.of("5"), widerTree.rangeSearch("E", "E"));
         assertEquals(List.of("3", "4", "5"),
-                widerTree.searchIntervalle("C", "E"));
+                widerTree.rangeSearch("C", "E"));
     }
 
     // ----------------- Helper Methods -----------------
@@ -123,6 +123,6 @@ class BTreeRegressionTest {
     private void verifySingleEntry(String key, String expectedValue) {
         assertEquals(expectedValue, tree.search(key));
         assertEquals(List.of(expectedValue),
-                tree.searchIntervalle(key, key));
+                tree.rangeSearch(key, key));
     }
 }
