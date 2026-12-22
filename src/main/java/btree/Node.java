@@ -1,5 +1,7 @@
 package btree;
 
+import java.util.Arrays;
+
 /**
  * Represents a leaf or an internal node of the tree.
  * Leaves store key-value pairs, while internal nodes store
@@ -45,16 +47,15 @@ final class Node {
      * Creates a new internal root from two subtrees produced by a split.
      * Both children must have the same storage capacity.
      *
-     * @param leftChild the original, now-left subtree
-     * @param separator the promoted separator key
+     * @param leftChild  the original, now-left subtree
+     * @param separator  the promoted separator key
      * @param rightChild the new right subtree
      * @return the initialized root
      */
     static Node createRoot(
             Node leftChild,
             String separator,
-            Node rightChild
-    ) {
+            Node rightChild) {
         Node root = new Node(false, leftChild.keys.length);
 
         root.children[0] = leftChild;
@@ -117,7 +118,7 @@ final class Node {
      * Finds the first position containing a key greater than or equal
      * to the given key, or the end of the node if none exists.
      *
-     * @throws NullPointerException if the key is null
+     * @throws NullPointerException     if the key is null
      * @throws IllegalArgumentException if the node size is invalid
      */
     int findInsertionIndex(String key) {
@@ -145,8 +146,8 @@ final class Node {
      * Inserts a sorted key-value pair into a leaf or replaces an existing value.
      * Replacing a value does not change the key count or the range metadata.
      *
-     * @throws IllegalStateException if this node is not a leaf
-     * @throws NullPointerException if the key is null
+     * @throws IllegalStateException    if this node is not a leaf
+     * @throws NullPointerException     if the key is null
      * @throws IllegalArgumentException if the value is null
      *                                  or a new entry cannot fit
      */
@@ -187,15 +188,14 @@ final class Node {
      * The child at position must already exist and the separator must
      * preserve the node's key ordering.
      *
-     * @param position the index of the split child
-     * @param separator the separator key to insert
+     * @param position   the index of the split child
+     * @param separator  the separator key to insert
      * @param rightChild the new right child
      */
     void insertSeparatorAt(
             int position,
             String separator,
-            Node rightChild
-    ) {
+            Node rightChild) {
         if (isLeaf) {
             throw new IllegalStateException(
                     "Only an internal node can store separators.");
@@ -274,6 +274,9 @@ final class Node {
         right.keyCount = keyCount - middle;
         keyCount = middle;
 
+        Arrays.fill(keys, keyCount, keys.length, null);
+        Arrays.fill(values, keyCount, values.length, null);
+
         updateRange();
         right.updateRange();
 
@@ -305,6 +308,9 @@ final class Node {
 
         right.keyCount = rightKeyCount;
         keyCount = middle;
+
+        Arrays.fill(keys, keyCount, keys.length, null);
+        Arrays.fill(children, keyCount + 1, children.length, null);
 
         updateRange();
         right.updateRange();
@@ -368,5 +374,6 @@ final class Node {
     /**
      * Holds the separator and right node produced by a split.
      */
-    record SplitResult(String separatorKey, Node rightNode) {}
+    record SplitResult(String separatorKey, Node rightNode) {
+    }
 }
