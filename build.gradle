@@ -37,8 +37,8 @@ pitest {
     pitestVersion = '1.22.1'
     junit5PluginVersion = '1.2.3'
 
-    targetClasses = ['btree.*']
-    targetTests = ['btree.*']
+    targetClasses = ['btree.*', 'visualization.*']
+    targetTests = ['btree.*', 'visualization.*']
 
     outputFormats = ['HTML', 'XML']
     timestampedReports = false

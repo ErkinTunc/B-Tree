@@ -2,6 +2,8 @@ package btree;
 
 import java.util.List;
 
+import visualization.BTreePrinter;
+
 /**
  * An in-memory tree index supporting insertion, exact search,
  * range search and normalized prefix search.
@@ -159,12 +161,17 @@ public class BTree {
 
     // ----------------- Display -----------------
 
+    /**
+     * Prints the tree using the external snapshot-based printer.
+     * Retained for compatibility with existing callers.
+     */
     public void prettyPrint() {
-        BTreePrinter.print(root);
+        BTreePrinter.print(snapshot());
     }
 
     @Override
     public String toString() {
-        return String.valueOf(root);
+        return BTreePrinter.formatCompact(snapshot());
     }
+
 }
