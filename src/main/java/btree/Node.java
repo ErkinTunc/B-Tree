@@ -1,6 +1,8 @@
 package btree;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * Represents a leaf or an internal node of the tree.
@@ -335,6 +337,40 @@ final class Node {
             minKey = children[0].minKey;
             maxKey = children[keyCount].maxKey;
         }
+    }
+
+    // ----------------- Snapshot -----------------
+
+    /**
+     * Recursively copies the active entries of this subtree.
+     * The resulting snapshot does not retain references to mutable nodes.
+     *
+     * @return an immutable snapshot of the subtree
+     */
+    NodeSnapshot snapshot() {
+        List<String> snapshotKeys = new ArrayList<>(keyCount);
+
+        for (int i = 0; i < keyCount; i++) {
+            snapshotKeys.add(keys[i]);
+        }
+
+        if (isLeaf) {
+            List<String> snapshotValues = new ArrayList<>(keyCount);
+
+            for (int i = 0; i < keyCount; i++) {
+                snapshotValues.add(values[i]);
+            }
+
+            return new NodeSnapshot(true, snapshotKeys, snapshotValues, List.of());
+        }
+
+        List<NodeSnapshot> snapshotChildren = new ArrayList<>(keyCount + 1);
+
+        for (int i = 0; i <= keyCount; i++) {
+            snapshotChildren.add(children[i].snapshot());
+        }
+
+        return new NodeSnapshot(false, snapshotKeys, List.of(), snapshotChildren);
     }
 
     // ----------------- Display -----------------

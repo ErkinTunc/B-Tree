@@ -48,7 +48,7 @@ public class BTree {
     /**
      * Inserts a key-value pair or replaces an existing value.
      *
-     * @param key the key to insert
+     * @param key   the key to insert
      * @param value the associated value
      * @throws NullPointerException if the key or value is null
      */
@@ -63,24 +63,22 @@ public class BTree {
             root = Node.createRoot(
                     root,
                     split.separatorKey(),
-                    split.rightNode()
-            );
+                    split.rightNode());
         }
     }
 
     /**
      * Inserts an entry into a subtree.
      *
-     * @param node the current node
-     * @param key the key to insert or update
+     * @param node  the current node
+     * @param key   the key to insert or update
      * @param value the associated value
      * @return the split result, or null if no split occurs
      */
     private Node.SplitResult insertRecursively(
             Node node,
             String key,
-            String value
-    ) {
+            String value) {
         if (node.isLeaf()) {
             node.insertOrReplace(key, value);
 
@@ -100,8 +98,7 @@ public class BTree {
             node.insertSeparatorAt(
                     childIndex,
                     split.separatorKey(),
-                    split.rightNode()
-            );
+                    split.rightNode());
 
             if (node.isFull()) {
                 return node.split();
@@ -145,6 +142,19 @@ public class BTree {
      */
     public List<String> prefixSearch(String prefix) {
         return BTreeSearch.prefix(root, prefix);
+    }
+
+    // ----------------- Snapshot -----------------
+
+    /**
+     * Creates an immutable snapshot of the current tree structure.
+     * Subsequent insertions and value replacements do not modify it.
+     * This operation must not run concurrently with tree modifications.
+     *
+     * @return the snapshot of the root and all its descendants
+     */
+    public NodeSnapshot snapshot() {
+        return root.snapshot();
     }
 
     // ----------------- Display -----------------
