@@ -4,7 +4,7 @@
 
 **An in-memory Java index for 34,980 French municipality records, supporting exact, range and case- and accent-insensitive prefix searches.**
 
-Originally developed for an Advanced Databases course and extended with configurable node capacity, structural validation and mutation testing.
+Originally developed for an Advanced Databases course and extended with configurable node capacity, encapsulated node storage, immutable snapshots, structural validation and mutation testing.
 
 ## See it in action
 
@@ -19,8 +19,6 @@ Originally developed for an Advanced Databases course and extended with configur
 ```bash
 ./gradlew run --args="communes"
 ```
-
-
 
 <details>
 <summary><strong>See B-Tree insertion and node splitting</strong></summary>
@@ -41,19 +39,17 @@ Originally developed for an Advanced Databases course and extended with configur
 
 <div align="center">
 
-| Metric                                |   Result   |
-| :------------------------------------ | :--------: |
-| Automated tests                       | 65 passing |
-| Randomized operations against TreeMap |   50,000   |
-| Line coverage (btree package)         |   98.6%    |
-| Branch coverage (btree package)       |   97.2%    |
-| Mutation coverage (PIT)               |   97.7%    |
-
-</div>
+| Metric                                |   Result    |
+| :------------------------------------ | :---------: |
+| Automated tests                       | 100 passing |
+| Randomized operations against TreeMap |   50,000    |
+| Line coverage (btree + visualization) |    99.2%    |
+| Branch coverage (btree + visualization) |  97.4%    |
+| Mutation coverage (PIT)               |    98.0%    |
 
 [Testing methodology](docs/testing.md)
 
-
+</div>
 
 
 
@@ -63,6 +59,10 @@ Originally developed for an Advanced Databases course and extended with configur
 - **Duplicate-key handling:** Fixed key replacement across node splits.
 - **Normalized prefix search:** Supported case- and accent-insensitive matching without incorrect subtree pruning.
 - **Configurable capacity:** Removed global mutable state, allowing trees with different node capacities to coexist.
+- **Node encapsulation:** Protected node storage and centralized insertion and split operations to preserve structural invariants.
+- **Memory management:** Cleared unused references after node splits.
+- **Separation of responsibilities:** Introduced immutable snapshots, allowing visualization without exposing mutable nodes.
+- **API consistency:** Introduced `rangeSearch()` while preserving backward compatibility.
 
 [Regression tests](src/test/java/btree/BTreeRegressionTest.java) ·
 [Design decisions](docs/design-decisions.md)
@@ -82,7 +82,7 @@ Requires Java 21.
 
 On Windows PowerShell, replace `./gradlew` with `.\gradlew.bat`.
 
-**Current scope:** Educational in-memory index with string keys and values. Benchmarks and disk persistence are **planned, not implemented**.
+**Current scope:** Educational in-memory index with string keys and values. Linked-leaf traversal, benchmarks and disk persistence are **planned, not implemented**.
 
 [Architecture](docs/architecture.md) · [Testing](docs/testing.md) · [Roadmap](docs/roadmap.md)
 
