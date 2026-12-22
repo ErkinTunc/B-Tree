@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Scanner;
 
 import btree.BTree;
+import visualization.BTreePrinter;
 
 /**
  * Demonstrates the public B-tree API using sample entries
@@ -51,7 +52,7 @@ public final class BTreeDemo {
         insertAndPrint(tree, "g", "girafe");
 
         printHeader("RANGE SEARCH [c, d]");
-        System.out.println(tree.searchIntervalle("c", "d"));
+        System.out.println(tree.rangeSearch("c", "d"));
     }
 
     /**
@@ -181,7 +182,8 @@ public final class BTreeDemo {
         tree.insert(key, value);
 
         System.out.printf("%n%s[ INSERT %s ]%s%n", ORANGE, key, RESET);
-        tree.prettyPrint();
+
+        BTreePrinter.print(tree.snapshot());
     }
 
     /**

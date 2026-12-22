@@ -99,7 +99,7 @@ class BTreeRandomizedTest {
 
         List<String> expected = new ArrayList<>(reference.subMap(min, true, max, true).values());
 
-        assertEquals(expected, tree.searchIntervalle(min, max), message);
+        assertEquals(expected, tree.rangeSearch(min, max), message);
     }
 
     /**

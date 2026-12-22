@@ -1,7 +1,8 @@
-
 package btree;
 
 import java.util.List;
+
+import visualization.BTreePrinter;
 
 /**
  * An in-memory tree index supporting insertion, exact search,
@@ -13,11 +14,12 @@ import java.util.List;
  */
 public class BTree {
 
-    // ----------------- Fields -----------------
+    // ----------------- Constants -----------------
 
+    private static final int MIN_SPLIT_THRESHOLD = 3;
     private static final int DEFAULT_SPLIT_THRESHOLD = 3;
 
-    private final int splitThreshold;
+    // ----------------- Fields -----------------
 
     private Node root;
 
@@ -34,14 +36,13 @@ public class BTree {
      * Creates an empty tree with a configurable split threshold.
      *
      * @param splitThreshold the number of keys that triggers a node split
-     * @throws IllegalArgumentException if the threshold is less than 3
+     * @throws IllegalArgumentException if the threshold is below the minimum
      */
     public BTree(int splitThreshold) {
-        if (splitThreshold < 3) {
-            throw new IllegalArgumentException("Split threshold must be at least 3.");
+        if (splitThreshold < MIN_SPLIT_THRESHOLD) {
+            throw new IllegalArgumentException("Split threshold must be at least " + MIN_SPLIT_THRESHOLD + ".");
         }
 
-        this.splitThreshold = splitThreshold;
         this.root = new Node(true, splitThreshold);
     }
 
@@ -59,10 +60,13 @@ public class BTree {
             throw new NullPointerException("Erreur: clé ou valeur ne doivent pas être null.");
         }
 
-        SplitResult split = insertRecursively(root, key, value);
+        Node.SplitResult split = insertRecursively(root, key, value);
 
         if (split != null) {
-            createNewRoot(split);
+            root = Node.createRoot(
+                    root,
+                    split.separatorKey(),
+                    split.rightNode());
         }
     }
 
@@ -74,130 +78,40 @@ public class BTree {
      * @param value the associated value
      * @return the split result, or null if no split occurs
      */
-    private SplitResult insertRecursively(Node node, String key, String value) {
-        if (node.isLeaf) {
-            int position = node.findInsertionIndex(key);
+    private Node.SplitResult insertRecursively(
+            Node node,
+            String key,
+            String value) {
+        if (node.isLeaf()) {
+            node.insertOrReplace(key, value);
 
-            if (keyExistsAt(node, key, position)) {
-                node.values[position] = value;
-                return null;
+            if (node.isFull()) {
+                return node.split();
             }
 
-            node.insertAt(position, key, value, null);
-
-            if (node.keyCount >= splitThreshold) {
-                return splitLeaf(node);
-            }
-
-            node.updateRange();
             return null;
         }
 
         int childIndex = node.findChildIndex(key);
-        SplitResult split = insertRecursively(node.children[childIndex], key, value);
+
+        Node.SplitResult split = insertRecursively(
+                node.getChild(childIndex), key, value);
 
         if (split != null) {
-            node.insertAt(childIndex, split.separatorKey, null, split.rightNode);
+            node.insertSeparatorAt(
+                    childIndex,
+                    split.separatorKey(),
+                    split.rightNode());
 
-            if (node.keyCount >= splitThreshold) {
-                return splitInternalNode(node);
+            if (node.isFull()) {
+                return node.split();
             }
+        } else {
+            // A child can change its range without splitting.
+            node.updateRange();
         }
 
-        node.updateRange();
         return null;
-    }
-
-    /**
-     * Checks whether a candidate insertion position contains the key.
-     *
-     * @param node     the node to inspect
-     * @param key      the key to check
-     * @param position the candidate insertion position
-     * @return true if the key exists at the given position
-     */
-    private boolean keyExistsAt(Node node, String key, int position) {
-        return position < node.keyCount && node.keys[position].equals(key);
-    }
-
-    // ----------------- Split Operations -----------------
-
-    /**
-     * Splits a leaf and promotes a copy of the first key of the right leaf.
-     *
-     * @param node the leaf to split
-     * @return the separator and the new right leaf
-     */
-    private SplitResult splitLeaf(Node node) {
-        int keyCount = node.keyCount;
-        int middle = keyCount / 2;
-
-        Node right = new Node(true, splitThreshold);
-
-        for (int i = middle; i < keyCount; i++) {
-            right.keys[i - middle] = node.keys[i];
-            right.values[i - middle] = node.values[i];
-        }
-
-        right.keyCount = keyCount - middle;
-        node.keyCount = middle;
-
-        node.updateRange();
-        right.updateRange();
-
-        return new SplitResult(right.keys[0], right);
-    }
-
-    /**
-     * Splits an internal node and promotes its median key.
-     * The promoted key is excluded from both resulting nodes.
-     *
-     * @param node the internal node to split
-     * @return the median key and the new right node
-     */
-    private SplitResult splitInternalNode(Node node) {
-        int keyCount = node.keyCount;
-        int middle = keyCount / 2;
-        int rightStart = middle + 1;
-        int rightKeyCount = keyCount - rightStart;
-
-        String medianKey = node.keys[middle];
-        	Node right = new Node(false, splitThreshold);
-
-        for (int i = rightStart; i < keyCount; i++) {
-            int targetIndex = i - rightStart;
-
-            right.keys[targetIndex] = node.keys[i];
-            right.children[targetIndex] = node.children[i];
-        }
-
-        // An internal node has one more child than key.
-        right.children[rightKeyCount] = node.children[keyCount];
-
-        right.keyCount = rightKeyCount;
-        node.keyCount = middle;
-
-        node.updateRange();
-        right.updateRange();
-
-        return new SplitResult(medianKey, right);
-    }
-
-    /**
-     * Creates a new root after the previous root splits.
-     *
-     * @param split the split result of the previous root
-     */
-    private void createNewRoot(SplitResult split) {
-        Node newRoot = new Node(false, splitThreshold);
-
-        newRoot.keys[0] = split.separatorKey;
-        newRoot.children[0] = root;
-        newRoot.children[1] = split.rightNode;
-        newRoot.keyCount = 1;
-        newRoot.updateRange();
-
-        root = newRoot;
     }
 
     // ----------------- Search Operations -----------------
@@ -213,14 +127,29 @@ public class BTree {
     }
 
     /**
-     * Searches within an inclusive key range.
+     * Searches within an inclusive key range using the original key ordering.
+     * Reversed boundaries return no matches.
      *
      * @param min the lower boundary
      * @param max the upper boundary
      * @return matching values ordered by key
+     * @throws NullPointerException if a null boundary must be compared
      */
-    public List<String> searchIntervalle(String min, String max) {
+    public List<String> rangeSearch(String min, String max) {
         return BTreeSearch.range(root, min, max);
+    }
+
+    /**
+     * Legacy alias for inclusive range search.
+     *
+     * @param min the lower boundary
+     * @param max the upper boundary
+     * @return matching values ordered by key
+     * @deprecated Use {@link #rangeSearch(String, String)} instead.
+     */
+    @Deprecated(since = "0.3.0")
+    public List<String> searchIntervalle(String min, String max) {
+        return rangeSearch(min, max);
     }
 
     /**
@@ -233,35 +162,32 @@ public class BTree {
         return BTreeSearch.prefix(root, prefix);
     }
 
+    // ----------------- Snapshot -----------------
+
+    /**
+     * Creates an immutable snapshot of the current tree structure.
+     * Subsequent insertions and value replacements do not modify it.
+     * This operation must not run concurrently with tree modifications.
+     *
+     * @return the snapshot of the root and all its descendants
+     */
+    public NodeSnapshot snapshot() {
+        return root.snapshot();
+    }
+
     // ----------------- Display -----------------
 
+    /**
+     * Prints the tree using the external snapshot-based printer.
+     * Retained for compatibility with existing callers.
+     */
     public void prettyPrint() {
-        BTreePrinter.print(root);
+        BTreePrinter.print(snapshot());
     }
 
     @Override
     public String toString() {
-        return String.valueOf(root);
+        return BTreePrinter.formatCompact(snapshot());
     }
 
-    // ----------------- Helper Class -----------------
-
-    /**
-     * Holds the separator key and the right node produced by a split.
-     */
-    private static final class SplitResult {
-
-        private final String separatorKey;
-        private final Node rightNode;
-
-        private SplitResult(String separatorKey, Node rightNode) {
-            this.separatorKey = separatorKey;
-            this.rightNode = rightNode;
-        }
-
-        @Override
-        public String toString() {
-            return "(" + separatorKey + ", " + rightNode + ")";
-        }
-    }
 }

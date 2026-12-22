@@ -1,59 +1,73 @@
-
 # Testing Strategy
 
-The test suite protects search correctness, tree structure and existing behavior during refactoring.
+The test suite protects search correctness, tree structure
+and existing behavior during refactoring.
 
 ## Test results
 
+Local validation of the v0.3.0 implementation using Java 21.
+
 | Metric | Result |
 | :--- | :---: |
-| Automated tests | 65/65 passing |
+| Automated tests | 100/100 passing |
 | Randomized operations | 50,000 |
-| Line coverage (btree package) | 98.6% |
-| Branch coverage (btree package) | 97.2% |
-| Mutation coverage (PIT) | 97.7% |
-| Test strength (PIT) | 98.3% |
+| Line coverage (btree + visualization) | 99.2% |
+| Branch coverage (btree + visualization) | 97.4% |
+| Mutation coverage (PIT) | 98.0% |
+| Test strength (PIT) | 98.0% |
 
 ## Test suite
 
-All tests use JUnit 5 and are located in `src/test/java/btree`.
+All tests use JUnit 5.
+
+Core tests are located in `src/test/java/btree`.
+Visualization tests are located in `src/test/java/visualization`.
 
 | Test class | Tests | Responsibility |
 | :--- | ---: | :--- |
-| BTreeInsertionTest | 8 | Insertion, node splitting and key replacement |
-| BTreeSearchTest | 9 | Exact, range and prefix searches |
-| BTreeRegressionTest | 6 | Known bugs and invalid inputs |
-| BTreeConfigurationTest | 11 | Capacity validation and instance independence |
-| BTreeInvariantTest | 10 | Structural correctness |
+| BTreeInsertionTest | 8 | Insertion and node splitting |
+| BTreeSearchTest | 18 | Search behavior and API compatibility |
+| BTreeRegressionTest | 7 | Known bugs and invalid inputs |
+| BTreeConfigurationTest | 11 | Capacity and instance independence |
+| BTreeInvariantTest | 12 | Structural correctness and storage cleanup |
 | BTreeRandomizedTest | 5 | Comparison against TreeMap |
-| NodeTest | 9 | Node validation and boundary conditions |
-| BTreePrinterTest | 4 | ASCII tree representation |
-| BTreeToStringTest | 3 | String representation |
-| **Total** | **65** | |
+| NodeTest | 21 | Local insertion, splitting and validation |
+| BTreeSnapshotTest | 7 | Snapshot structure and immutability |
+| BTreePrinterTest | 8 | Visualization and output compatibility |
+| BTreeToStringTest | 3 | Legacy string representation |
+| **Total** | **100** | |
 
 The counts include parameterized test invocations.
 
 ## Regression testing
 
-Two important bugs are covered by dedicated regression tests:
+Two historical bugs are covered by dedicated regression tests:
 
 - Duplicate keys were not always replaced correctly across node splits.
-- Stale `minKey` and `maxKey` metadata caused valid records to be skipped during range searches.
+- Stale range metadata caused valid records to be skipped during range searches.
 
-These tests remain in the suite to prevent the same bugs from returning during refactoring.
+Additional tests protect inactive storage cleanup,
+snapshot immutability and backward-compatible behavior.
+
+These tests prevent previously verified behavior from
+being accidentally changed during refactoring.
 
 ## Randomized testing
 
-The implementation is compared against Java's `TreeMap` as a reference.
+The implementation is compared against Java's `TreeMap`
+as a correctness reference.
 
 - Fixed random seed: `42`
 - 10,000 operations per configuration
 - Split thresholds: `3`, `4`, `5`, `16`, `128`
 - Total: 50,000 randomized operations
 
-The workload includes insertions, value replacements, exact lookups and inclusive range queries.
+The workload includes insertions, value replacements,
+exact lookups and inclusive range queries.
 
-Results are compared with `TreeMap` throughout the workload. All possible keys and the complete range are checked again at the end.
+Results are compared with `TreeMap` throughout the workload.
+All possible keys and the complete range are checked
+again at the end.
 
 The fixed seed makes failures reproducible.
 
@@ -61,7 +75,9 @@ The fixed seed makes failures reproducible.
 
 Behavioral tests alone cannot guarantee a valid tree structure.
 
-Structural tests insert 1,000 shuffled keys for each of the five configurations and verify the tree after every insertion.
+Structural tests insert 1,000 shuffled keys for each
+of the five configurations and verify the tree after
+every insertion.
 
 The following invariants are checked:
 
@@ -72,29 +88,50 @@ The following invariants are checked:
 - Non-overlapping child ranges
 - Equal leaf depth
 - Accurate subtree minimum and maximum keys
+- Null references in inactive array slots
 
-The private root is accessed through reflection without extending the public API solely for testing.
+The minimum occupancy of non-root nodes is:
+
+| Node type | Minimum active keys |
+| :--- | :--- |
+| Leaf | `splitThreshold / 2` |
+| Internal | `(splitThreshold - 1) / 2` |
+
+Both expressions use integer division.
+An internal node has one more active child than active keys.
+Root nodes follow different occupancy rules.
+
+Reflection is used only in structural tests to inspect
+the private root and storage arrays without extending
+the public API solely for testing.
 
 ## Mutation testing
 
-PIT checks whether the test suite detects changes introduced into the implementation.
+PIT checks whether the test suite detects changes
+introduced into the implementation.
 
 | Mutation status | Count |
 | :--- | ---: |
-| Killed | 169 |
-| Survived | 3 |
-| No coverage | 1 |
-| **Total** | **173** |
+| Killed | 194 |
+| Survived | 4 |
+| No coverage | 0 |
+| **Total** | **198** |
 
-Mutation coverage is 97.7%, with a test strength of 98.3%.
+Mutation coverage is 98.0%, with a test strength of 98.0%.
 
-The three surviving mutants concern null range metadata in `BTreeSearch.isOutsideRange()`.
+The remaining four mutants concern:
 
-Under valid tree states, these mutations appear to preserve observable search results, although some may affect pruning performance.
+- Three null-metadata checks in `BTreeSearch.isOutsideRange()`.
+- One initial list capacity calculation in `Node.snapshot()`.
 
-The uncovered mutant belongs to the unused private `SplitResult.toString()` method.
+Under valid tree states, these mutations appear to preserve
+observable results, although some may affect pruning
+or memory allocation.
 
-No additional tests were introduced solely to achieve 100% coverage.
+All 31 mutations in the visualization package were killed.
+
+No additional tests were introduced solely to achieve
+100% mutation coverage.
 
 ## Running the tests
 
@@ -105,7 +142,8 @@ Requires Java 21.
 ./gradlew pitest
 ```
 
-JaCoCo coverage reports are generated automatically after running the tests.
+JaCoCo reports are generated automatically after running
+the tests.
 
 On Windows PowerShell, use `.\gradlew.bat` instead of `./gradlew`.
 
@@ -117,7 +155,11 @@ On Windows PowerShell, use `.\gradlew.bat` instead of `./gradlew`.
 | JaCoCo | `build/reports/jacoco/test/html/index.html` |
 | PIT | `build/reports/pitest/index.html` |
 
-JaCoCo metrics refer to the `btree` package. PIT targets the same package, excluding application and demonstration classes.
+Reported JaCoCo metrics combine the `btree` and
+`visualization` packages.
+
+PIT targets both packages. Application and demonstration
+classes are excluded from the reported metrics.
 
 ## Current limitations
 
@@ -127,6 +169,7 @@ JaCoCo metrics refer to the `btree` package. PIT targets the same package, exclu
 
 ## Continuous integration
 
-GitHub Actions runs the automated test suite on pushes to `main` and pull requests targeting `main`.
+GitHub Actions runs the build and automated test suite
+on pushes to `main` and pull requests targeting `main`.
 
-The full test suite is also run locally after each meaningful refactoring step.
+Mutation testing is performed locally during validation.

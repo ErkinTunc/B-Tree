@@ -1,4 +1,3 @@
-
 # Design Decisions
 
 The following decisions describe the main design choices
@@ -11,7 +10,7 @@ mechanisms behind database indexing: node splitting,
 separator keys, balanced traversal and range queries.
 
 Java's `TreeMap` is used as a correctness reference in
-randomized tests, rather than as the underlying implementation.
+randomized tests rather than as the underlying implementation.
 
 The goal is to understand indexing behavior, not to claim
 superiority over existing Java collections.
@@ -30,7 +29,7 @@ A key equal to an internal separator must be routed
 to the right subtree.
 
 Separating these operations fixed duplicate-key handling
-and made their different responsibilities explicit.
+and made their responsibilities explicit.
 
 Keys are logically unique. Inserting an existing key
 replaces its associated value.
@@ -51,10 +50,10 @@ This avoids traversing subtrees that cannot contain
 matching keys.
 
 A previous implementation left parent metadata stale
-after insertions that did not trigger a split. This caused
-valid records to be excluded from range results.
+after insertions that did not trigger a split.
+This caused valid records to be excluded from range results.
 
-Metadata is now updated during insertion and splitting.
+Metadata is now maintained during insertion and splitting.
 
 The trade-off is additional maintenance during insertion
 in exchange for potentially less traversal during range queries.
@@ -69,8 +68,8 @@ Original keys remain unchanged.
 For example, `Évreux` can match the prefix `ev`.
 
 The tree is ordered by original keys, not normalized keys.
-Applying the existing range-pruning rules to normalized
-prefixes could therefore exclude valid matches.
+Applying range pruning to normalized prefixes could
+therefore exclude valid matches.
 
 The current implementation visits all leaves.
 
@@ -79,45 +78,79 @@ stored keys during prefix searches.
 
 ## 5. Instance-Level Configuration
 
-The original implementation used a shared mutable
+The original implementation used shared mutable
 configuration for node capacity.
 
-Each tree now owns a private, immutable split threshold.
+Each tree now has a fixed split threshold represented
+by the immutable storage capacities of its nodes.
 
 ```java
 BTree smallTree = new BTree(3);
 BTree largeTree = new BTree(128);
 ```
 
-This allows trees with different capacities to coexist
-without affecting one another.
+Different capacities can coexist without affecting
+one another.
 
-The threshold is fixed when a tree is created. Changing
-the capacity of an existing tree would require rebuilding it.
+Changing the capacity of an existing tree would require
+rebuilding it.
 
 Configuration and instance independence are covered by
 parameterized tests.
 
 ## 6. Separation of Responsibilities
 
-The original tree implementation combined several
-responsibilities.
+### Node encapsulation
 
-These are now distributed across focused components:
+Previously, node fields could be accessed and modified
+directly by other classes in the same package.
 
-- `BTree`: insertion and tree coordination
-- `Node`: local storage and node operations
-- `BTreeSearch`: search traversal
-- `KeyNormalizer`: string normalization
-- `BTreePrinter`: tree visualization
-- `BTreeDemo`: dataset loading and demonstrations
+All node fields are now private. Local insertion and
+split operations are managed by `Node`, while `BTree`
+coordinates operations across the tree.
 
-The index does not depend on the application or dataset
-loading logic.
+Separate methods handle leaf entries and internal separators,
+making their different contracts explicit.
 
-Internal classes remain package-private. Node fields
-are still accessible within the package, so stronger
-encapsulation remains a future refactoring step.
+This reduces coupling and limits the locations where
+structural invariants must be maintained.
+
+Unused references are cleared after splits to avoid
+retaining objects that no longer belong to the active node.
+
+### Immutable snapshots
+
+Exposing live nodes to visualization code would weaken
+encapsulation and allow external code to depend on
+mutable internal storage.
+
+`NodeSnapshot` provides a read-only representation
+that remains unchanged after tree modifications.
+
+The trade-off is the time and memory required to
+copy the complete tree.
+
+### External visualization
+
+Console rendering belongs to the `visualization` package
+rather than the internal node implementation.
+
+The existing `BTree.prettyPrint()` and `BTree.toString()`
+methods delegate to the external printer for compatibility.
+
+This preserves existing behavior but retains a dependency
+from the public facade to the visualization package.
+
+### API consistency
+
+`rangeSearch()` replaces the inconsistent method name
+`searchIntervalle()`.
+
+The former method remains available as a deprecated alias.
+This improves naming consistency without breaking
+existing callers.
+
+See [Architecture](architecture.md) for component responsibilities.
 
 ## 7. Correctness Before Architectural Expansion
 
@@ -131,8 +164,7 @@ the tests detect mutations in the implementation.
 These tools provide complementary evidence rather than
 a guarantee of complete correctness.
 
-See [Testing Strategy](testing.md) for the methodology
-and results.
+See [Testing Strategy](testing.md).
 
 ## 8. Benchmark Before Claiming Performance
 
@@ -141,7 +173,7 @@ The implementation has not yet been benchmarked.
 Future measurements will compare workloads, dataset sizes
 and node capacities using reproducible benchmarks.
 
-Persistent storage and linked-leaf range scans are also
+Persistent storage and linked-leaf range scans remain
 outside the current implementation.
 
 These extensions will build on the tested in-memory index.

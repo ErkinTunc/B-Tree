@@ -55,7 +55,7 @@ class BTreeSearchTest {
     @Test
     @DisplayName("Range search on an empty tree returns an empty list")
     void shouldReturnEmptyListForRangeOnEmptyTree() {
-        assertTrue(tree.searchIntervalle("A", "Z").isEmpty());
+        assertTrue(tree.rangeSearch("A", "Z").isEmpty());
     }
 
     @Test
@@ -64,7 +64,7 @@ class BTreeSearchTest {
         tree.insert("Lyon", "69");
         tree.insert("Paris", "75");
 
-        List<String> result = tree.searchIntervalle("Lyon", "Paris");
+        List<String> result = tree.rangeSearch("Lyon", "Paris");
 
         assertEquals(List.of("69", "75"), result);
     }
@@ -80,7 +80,7 @@ class BTreeSearchTest {
         tree.insert("F", "6");
         tree.insert("G", "7");
 
-        List<String> result = tree.searchIntervalle("B", "F");
+        List<String> result = tree.rangeSearch("B", "F");
 
         assertEquals(List.of("2", "3", "4", "5", "6"), result);
     }
@@ -93,7 +93,7 @@ class BTreeSearchTest {
         tree.insert("E", "5");
         tree.insert("F", "6");
 
-        List<String> result = tree.searchIntervalle("C", "D");
+        List<String> result = tree.rangeSearch("C", "D");
 
         assertTrue(result.isEmpty());
     }
@@ -107,14 +107,14 @@ class BTreeSearchTest {
         tree.insert("D", "4");
         tree.insert("E", "5");
 
-        assertTrue(tree.searchIntervalle("D", "B").isEmpty());
+        assertTrue(tree.rangeSearch("D", "B").isEmpty());
     }
 
     @Test
     @DisplayName("Null range boundaries on an empty tree return an empty list")
     void shouldReturnEmptyListForNullBoundariesOnEmptyTree() {
-        assertTrue(tree.searchIntervalle(null, "Z").isEmpty());
-        assertTrue(tree.searchIntervalle("A", null).isEmpty());
+        assertTrue(tree.rangeSearch(null, "Z").isEmpty());
+        assertTrue(tree.rangeSearch("A", null).isEmpty());
     }
 
     @Test
@@ -123,9 +123,39 @@ class BTreeSearchTest {
         tree.insert("B", "2");
 
         assertThrows(NullPointerException.class,
-                () -> tree.searchIntervalle(null, "Z"));
+                () -> tree.rangeSearch(null, "Z"));
         assertThrows(NullPointerException.class,
-                () -> tree.searchIntervalle("A", null));
+                () -> tree.rangeSearch("A", null));
+    }
+
+    // ----------------- Legacy API Compatibility Tests -----------------
+
+    @Test
+    @SuppressWarnings("deprecation")
+    @DisplayName("The legacy range search alias preserves inclusive range results")
+    void shouldPreserveLegacyRangeSearchResults() {
+        for (String key : List.of("A", "B", "C", "D", "E")) {
+            tree.insert(key, "Value" + key);
+        }
+
+        assertEquals(List.of("ValueB", "ValueC", "ValueD"), tree.searchIntervalle("B", "D"));
+        assertEquals(tree.rangeSearch("B", "D"), tree.searchIntervalle("B", "D"));
+        assertEquals(tree.rangeSearch("D", "B"), tree.searchIntervalle("D", "B"));
+        assertEquals(tree.rangeSearch("X", "Z"), tree.searchIntervalle("X", "Z"));
+    }
+
+    @Test
+    @SuppressWarnings("deprecation")
+    @DisplayName("The legacy range search alias preserves empty-tree and null-boundary behavior")
+    void shouldPreserveLegacyRangeSearchEdgeCases() {
+        assertTrue(tree.searchIntervalle("A", "Z").isEmpty());
+        assertTrue(tree.searchIntervalle(null, "Z").isEmpty());
+        assertTrue(tree.searchIntervalle("A", null).isEmpty());
+
+        tree.insert("B", "2");
+
+        assertThrows(NullPointerException.class, () -> tree.searchIntervalle(null, "Z"));
+        assertThrows(NullPointerException.class, () -> tree.searchIntervalle("A", null));
     }
 
     // ----------------- Prefix Search Tests -----------------
@@ -164,8 +194,7 @@ class BTreeSearchTest {
                 "Evreux -> 27",
                 "evian -> 74",
                 "Écully -> 69",
-                "Évry -> 91"
-        );
+                "Évry -> 91");
 
         assertEquals(expected, result);
     }
@@ -192,8 +221,7 @@ class BTreeSearchTest {
 
         assertEquals(
                 List.of("Ecole -> 3", "Paris -> 4", "ecole -> 2", "École -> 1"),
-                tree.prefixSearch("")
-        );
+                tree.prefixSearch(""));
     }
 
     @Test
